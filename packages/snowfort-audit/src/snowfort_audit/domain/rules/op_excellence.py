@@ -283,7 +283,7 @@ class MandatoryTaggingCheck(Rule):
                 Violation(
                     self.id,
                     f"{domain.title()} '{name}'",
-                    f"Missing recommended WAF tags: {', '.join(missing)}",
+                    f"Missing recommended WAF tags: {', '.join(sorted(missing))}",
                     self.severity,
                     remediation_key=self.remediation_key,
                 )

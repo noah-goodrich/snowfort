@@ -1,36 +1,57 @@
 """Tests for DI container resolution."""
 
-from unittest.mock import MagicMock
-
 from snowfort_audit.di.container import AuditContainer
 from snowfort_audit.infrastructure.wiring import register_all
+from snowfort_audit.use_cases.offline_scan import OfflineScanUseCase
+from snowfort_audit.use_cases.online_scan import OnlineScanUseCase
+from tests.unit.sql_fake import SqlCursor
+
+
+def _container() -> AuditContainer:
+    container = AuditContainer()
+    register_all(container)
+    return container
 
 
 def test_container_resolves_offline_scan_use_case():
-    """AuditContainer.get('OfflineScanUseCase') returns an OfflineScanUseCase instance."""
-    container = AuditContainer()
-    register_all(container)
+    """AuditContainer.get('OfflineScanUseCase') returns an OfflineScanUseCase wired with the container's rules."""
+    container = _container()
     use_case = container.get("OfflineScanUseCase")
-    assert use_case is not None
-    assert hasattr(use_case, "execute")
+    assert isinstance(use_case, OfflineScanUseCase)
+    assert [r.id for r in use_case.rules] == [r.id for r in container.get_rules()]
 
 
-def test_container_get_rules_returns_list():
-    """AuditContainer.get_rules() returns a non-empty list of rules."""
-    container = AuditContainer()
-    register_all(container)
-    rules = container.get_rules()
-    assert isinstance(rules, list)
-    assert len(rules) > 0
-    assert hasattr(rules[0], "id")
+def test_container_get_rules_returns_unique_ids_across_all_pillars():
+    """AuditContainer.get_rules() returns the full rule set, each id once, covering every pillar prefix."""
+    rules = _container().get_rules()
+    ids = [r.id for r in rules]
+    assert len(ids) == len(set(ids))
+    assert len(ids) > 100
+    assert {i.split("_")[0] for i in ids} >= {"SEC", "COST", "PERF", "OPS", "GOV", "REL"}
+    assert all(r.name and r.severity for r in rules)
 
 
-def test_container_resolves_online_scan_use_case_when_client_registered():
-    """When SnowflakeClient is registered, get('OnlineScanUseCase') returns OnlineScanUseCase."""
-    container = AuditContainer()
-    register_all(container)
-    mock_gateway = MagicMock()
-    container.register_singleton("SnowflakeClient", mock_gateway)
+def test_scan_rule_ids_narrow_the_rule_set():
+    container = _container()
+    container.register_singleton("ScanRuleIds", frozenset({"SEC_007_ROLE", "COST_001", "NOPE_1"}))
+    assert sorted(r.id for r in container.get_rules()) == ["COST_001", "SEC_007_ROLE"]
+
+
+def test_container_resolves_online_scan_use_case_with_the_registered_client():
+    """When SnowflakeClient is registered, get('OnlineScanUseCase') scans through that client."""
+    container = _container()
+    client = _Client()
+    container.register_singleton("SnowflakeClient", client)
+    container.register_singleton("ScanRuleIds", frozenset({"SEC_007_ROLE"}))
     use_case = container.get("OnlineScanUseCase")
-    assert use_case is not None
-    assert hasattr(use_case, "execute")
+    assert isinstance(use_case, OnlineScanUseCase)
+    assert use_case.gateway is client
+    assert [r.id for r in use_case.rules] == ["SEC_007_ROLE"]
+
+
+class _Client:
+    def __init__(self):
+        self.cursor = SqlCursor()
+
+    def get_cursor(self):
+        return self.cursor
