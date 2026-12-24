@@ -16,7 +16,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from snowfort_audit.domain.rule_definitions import RuleExecutionError
+from snowfort_audit.domain.rule_definitions import RuleExecutionError, Severity
 from snowfort_audit.domain.rules.governance import (
     CrossRegionInferenceCheck,
     InboundShareRiskCheck,
@@ -125,6 +125,7 @@ class TestMaskingPolicyCoverageExtendedCheck:
         result = rule.check_online(_cursor_returning(rows))
         assert len(result) == 1
         assert "EMAIL" in result[0].message
+        assert result[0].severity == Severity.HIGH
 
     def test_view_not_found_returns_empty(self):
         rule = MaskingPolicyCoverageExtendedCheck()

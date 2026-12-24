@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import shutil
 import stat
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -13,16 +11,6 @@ from snowfort_audit.infrastructure.gateways.keypair_bootstrap import (
     _check_key_path,
     generate_keypair,
 )
-
-
-@pytest.fixture()
-def safe_tmp(request):
-    """Temp directory outside /tmp (uses HOME dir) so security check passes."""
-    base = Path.home() / ".snowfort_test_tmp"
-    base.mkdir(parents=True, exist_ok=True)
-    d = Path(tempfile.mkdtemp(dir=base))
-    yield d
-    shutil.rmtree(d, ignore_errors=True)
 
 
 class TestCheckKeyPath:

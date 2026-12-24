@@ -66,8 +66,8 @@ class TestRoleBootstrap:
 
 
 class TestKeypairBootstrap:
-    def test_dry_run_prints_alter_user_sql_and_writes_nothing(self, env, tmp_path):
-        key = tmp_path / "home" / ".snowflake" / "k.p8"
+    def test_dry_run_prints_alter_user_sql_and_writes_nothing(self, env, safe_tmp):
+        key = safe_tmp / "home" / ".snowflake" / "k.p8"
         result = env.invoke(
             "bootstrap", "--keypair", "--dry-run", "--key-path", str(key), "--snowflake-user", "SVC_AUDIT"
         )
@@ -78,8 +78,8 @@ class TestKeypairBootstrap:
         assert steps[0] == "[dry-run] Generating keypair in memory — no files will be written."
         assert steps[-1] == "[dry-run] No files written. Remove --dry-run to write the private key."
 
-    def test_real_run_writes_an_owner_only_key_and_prints_environment_exports(self, env, tmp_path):
-        key = tmp_path / "home" / ".snowflake" / "k.p8"
+    def test_real_run_writes_an_owner_only_key_and_prints_environment_exports(self, env, safe_tmp):
+        key = safe_tmp / "home" / ".snowflake" / "k.p8"
         result = env.invoke("bootstrap", "--keypair", "--key-path", str(key), "--snowflake-user", "SVC_AUDIT")
         assert result.exit_code == 0, result.output
         assert key.read_text(encoding="utf-8").startswith("-----BEGIN")
@@ -88,8 +88,8 @@ class TestKeypairBootstrap:
         assert "export SNOWFLAKE_AUTHENTICATOR=snowflake_jwt" in result.output
         assert "ALTER USER SVC_AUDIT SET RSA_PUBLIC_KEY=" in result.output
 
-    def test_username_falls_back_to_the_environment_then_a_prompt(self, env, tmp_path):
-        key = str(tmp_path / "home" / "k1.p8")
+    def test_username_falls_back_to_the_environment_then_a_prompt(self, env, safe_tmp):
+        key = str(safe_tmp / "home" / "k1.p8")
         result = env.invoke(
             "bootstrap", "--keypair", "--dry-run", "--key-path", key, env={"SNOWFLAKE_USER": "FROM_ENV"}
         )
