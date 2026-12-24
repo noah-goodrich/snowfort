@@ -36,8 +36,8 @@ def test_scan_online_success(telemetry):
     assert violations[0].message == "Test Message"
 
 
-def test_scan_online_connection_failure(telemetry):
-    """Test scan_online handles connection errors gracefully."""
+def test_scan_online_connection_failure_is_logged_and_propagates(telemetry):
+    """A connection failure is reported through telemetry and re-raised, not swallowed."""
 
     mock_gateway = MagicMock()
     mock_gateway.get_cursor.side_effect = Exception("Connection failed")
@@ -49,6 +49,8 @@ def test_scan_online_connection_failure(telemetry):
         use_case.execute()
 
     assert "Connection failed" in str(excinfo.value)
+    telemetry.error.assert_called_once_with("Failed to obtain Snowflake cursor: Connection failed")
+    mock_rule.check_online.assert_not_called()
 
 
 def test_scan_online_no_violations(telemetry):

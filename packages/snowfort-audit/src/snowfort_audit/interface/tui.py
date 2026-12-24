@@ -26,7 +26,6 @@ from snowfort_audit.domain.rule_definitions import (
     Violation,
     pillar_from_rule_id,
 )
-from snowfort_audit.interface.cli.report import conventions_for_pillar
 
 _SEV_WEIGHT = {Severity.CRITICAL: 0, Severity.HIGH: 1, Severity.MEDIUM: 2, Severity.LOW: 3}
 _SEV_ORDER: tuple[Severity, ...] = (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW)
@@ -343,6 +342,9 @@ class AuditTUI(App):
         ds.mount(Static("\n".join(lines)))
 
         if self._container:
+            # Imported here: cli.report pulls in the CLI package, which imports this module.
+            from snowfort_audit.interface.cli.report import conventions_for_pillar
+
             try:
                 load_conventions = self._container.get("load_conventions")
                 conv = load_conventions(self._project_root)
@@ -351,7 +353,7 @@ class AuditTUI(App):
                     ds.mount(Static("\n[bold]Conventions (pillar)[/bold]"))
                     for key, val in conv_lines:
                         ds.mount(Static(f"  [cyan]{key}[/cyan]  {val}"))
-                    ds.mount(Static("[dim]Override in pyproject.toml: [tool.snowfort.conventions][/dim]"))
+                    ds.mount(Static("[dim]Override in pyproject.toml: \\[tool.snowfort.conventions][/dim]"))
             except Exception:
                 pass
         ds.mount(Static("\n[dim]Press Escape to return.[/dim]"))

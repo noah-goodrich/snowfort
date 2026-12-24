@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from snowfort_audit.domain.rule_definitions import RuleExecutionError
+from snowfort_audit.domain.rule_definitions import RuleExecutionError, Severity
 from snowfort_audit.domain.rules.cost import (
     AggressiveAutoSuspendCheck,
     CloudServicesRatioCheck,
@@ -466,6 +466,8 @@ class TestSecurityRules:
         assert len(violations) == EXPECTED_VIOLATIONS
         assert any("BAD_SERVICE" in v.message and "has password" in v.message for v in violations)
         assert any("BAD_SERVICE" in v.message and "missing RSA Key" in v.message for v in violations)
+        missing_key = next(v for v in violations if "missing RSA Key" in v.message)
+        assert missing_key.severity == Severity.MEDIUM
 
     def test_public_grants_check(self):
         rule = PublicGrantsCheck()
