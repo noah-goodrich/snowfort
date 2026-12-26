@@ -58,7 +58,7 @@ Justification notes:
 
 > Autopilot is the default configuration for sensitive data classification.
 
-> When you enable AI mode on a classification profile, you also incur token charges for LLM usage.
+> When you enable AI mode on a classification profile, you also incur token charges for LLM usage in addition to these compute charges.
 
 Access status: live
 

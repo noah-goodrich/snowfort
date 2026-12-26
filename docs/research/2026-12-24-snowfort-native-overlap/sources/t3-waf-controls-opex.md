@@ -52,7 +52,7 @@
 
 ## Verified Quote(s)
 
-**Location reference:** SQL field of check OPEX-2a (control OPEX-2, GLOBALORGADMIN in Use) and SQL field of check OPEX-14a (control OPEX-14, Low Task Error Rate).
+**Location reference:** SQL field of check OPEX-2a (control OPEX-2, GLOBALORGADMIN in Use (Org 2.0)) and SQL field of check OPEX-14a (control OPEX-14, Low Task Error Rate).
 
 > WHERE ROLE_NAME = 'GLOBALORGADMIN'
 

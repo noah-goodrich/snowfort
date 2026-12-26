@@ -284,3 +284,33 @@ Notes on verified cards:
 Sensitivity: only F4 is a quote-text mismatch; F1, F2, F3 and F5 turn on the location reference, and F2 is the mildest. The band changes only if three or more of the five rulings are overturned (2 of 24 would be 8.3%). Leaving out the two cards that sibling cards describe as earlier failures (F4, F5) gives 3 of 22 = 13.6%; that figure is indicative only, because a correctly marked pool would have produced a different sample.
 
 **Failure-rate band:** >10%
+
+# Citation check, round 4 (full pass, 2026-12-26)
+
+## Scope
+
+This was not a sample. All 56 source cards that `recommendation.md` cites were checked: each quote and its location label against the live page, then each sentence in `recommendation.md` that cites the card against what the page says. Three workers split the cards. The 24 cards that `recommendation.md` does not cite were not checked.
+
+**How quotes were checked:** the raw pages were downloaded and searched for the exact words, which avoids the excerpt limits noted in round 3.
+
+## Card results
+
+- **Corrected:** 8 cards. Six had a wrong location label and two had a quote that stopped before the live sentence ended.
+- **Not readable:** 1 card, `t3-waf-blog-2026-update.md`. The page returns HTTP 403 to automated reads.
+- **No fault found:** 47 cards.
+
+Corrected cards: `t1-sec-sensitive-data-classification`, `t3-waf-blueprint-manager-repo`, `t3-waf-bundled-skills-docs`, `t3-waf-coco-skills-readme`, `t3-waf-controls-opex`, `t3-waf-skill-skillmd`, `t4-agent-coco-cli-plugins`, `t4-agent-native-apps-agents-mcp`.
+
+## Changes to `recommendation.md`
+
+About 25 statements went further than their source, or cited the wrong page, and were corrected or narrowed.
+
+**One changed a decision.** The document said the scanners for dormant sign-ins and authentication failures were in Trust Center's always-on, free Security Essentials package. They are in the Threat Intelligence package, which is off by default. `SEC_007`, `SEC_032` and `COST_047` therefore moved from drop to defer. Drops went from 15 to 12 and deferrals from 25 to 28.
+
+Most of the rest were claims that nothing native exists, resting on one page that did not mention it. Those now say which pages were read.
+
+## Limits
+
+- The corrected text has not had an independent re-sample, so the stamp in `README.md` stays as it is.
+- Links in `recommendation.md` that point straight to a web page, not to a card, were not part of this pass, except the three added or corrected by it.
+- Whether CoCo's own install path feeds the skills.sh install counter is unknown. The round 2 reviewer's statement that it never does was not confirmed.

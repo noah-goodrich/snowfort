@@ -52,7 +52,7 @@
 
 ## Verified Quote(s)
 
-**Location reference:** Skill tables under the headings "Data governance and security" (rows `trust-center` and `organization-management` security line) and "Platform and cost management" (row `cost-intelligence`). Each quote is the leading portion of the skill's description cell.
+**Location reference:** Skill tables under the headings "Data governance and security" (row `trust-center`) and "Platform and cost management" (rows `cost-intelligence` and `organization-management`). Each quote is the leading portion of the skill's description cell.
 
 > Use Snowflake Trust Center: review security findings, manage scanners, check CIS benchmarks
 

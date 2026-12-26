@@ -52,7 +52,7 @@
 
 ## Verified Quote(s)
 
-**Location reference:** Disclaimer paragraph near the top of the README; the licence line in the authoring/contributing section; the install instructions section.
+**Location reference:** Disclaimer section ("## Disclaimer", near the end of the README); the licence line in the authoring/contributing section; the install instructions section.
 
 > These skills are contributed by the community for educational and reference use.
 

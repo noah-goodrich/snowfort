@@ -52,7 +52,7 @@
 
 ## Verified Quote(s)
 
-**Location reference:** "Prerequisites" section (first bullet); pillar notes in the workflow section on pillar selection; "Scoring" rules; the required disclaimer text in the presentation step; "Output" section (second bullet); wording rules in the presentation rules.
+**Location reference:** "Prerequisites" section (first bullet); Workflow > Step 2 > 2b, the Current state note under Manual question details; 3c. Overall Score (metric card), Scoring note block; the required disclaimer text in the presentation step; "Output" section (second bullet); wording rules in the presentation rules.
 
 > Active Snowflake connection with `ACCOUNTADMIN` role (or role with access to `SNOWFLAKE.ACCOUNT_USAGE`)
 

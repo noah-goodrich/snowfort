@@ -52,7 +52,7 @@
 
 ## Verified Quote(s)
 
-**Location reference:** Repository description line (About); README opening section; README "Output" section; README licence line near the end.
+**Location reference:** Repository description line (About); README "How does it work?" section; README "5. Execute the generated code" section; README "License" section.
 
 > Build your Snowflake environment with confidence using expert-backed, guided blueprints.
 

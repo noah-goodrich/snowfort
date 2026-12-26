@@ -39,7 +39,7 @@ How the recommendation responds: the current text does not answer this; it still
 
 In plain words: keep Snowfort's Python rule engine as the only thing that decides a grade, cut the rules Snowflake now does well itself, fix the rules that are broken or about to break, and add a second way in so a person using CoCo can ask for the same grade the CI job gets. Do not rewrite Snowfort as an AI-graded skill, and do not build a Native App in this round.
 
-**Answer to question 1 (drop, defer, fix, keep).** 15 of 164 rules should be dropped (14 because Snowflake now covers them, 1 because the view it reads is going away), 25 should be demoted to "informational" until a native feature finishes rolling out or is confirmed switched on, about 7 are internal duplicates to merge, and the rest stay. A fix list of roughly 25 items applies whichever option is chosen. The table and bullets below give the detail.
+**Answer to question 1 (drop, defer, fix, keep).** 12 of 164 rules should be dropped (11 because Snowflake now covers them, 1 because the view it reads is going away), 28 should be demoted to "informational" until a native feature finishes rolling out or is confirmed switched on, about 7 are internal duplicates to merge, and the rest stay. A fix list of roughly 25 items applies whichever option is chosen. The table and bullets below give the detail.
 
 **Answer to question 2 (agentic tool for Cortex).** In addition to the CLI, not instead of it. The one thing Snowflake's own WAF skill cannot do is give the same answer twice: its own text says results "may vary based on the model chosen by the user" ([t3-waf-skill-skillmd](sources/t3-waf-skill-skillmd.md)). If Snowfort became a skill that lets the model grade, it would give up its only clear difference and compete with Snowflake's free skill on Snowflake's home ground.
 
@@ -55,9 +55,9 @@ In plain words: keep Snowfort's Python rule engine as the only thing that decide
 
 | Measure           | Today          | After (D, scoped)    |
 |-------------------|----------------|----------------------|
-| Registered rules  | 164            | about 142            |
+| Registered rules  | 164            | about 145            |
 | Scored rules      | 164            | about 117            |
-| Informational     | 0              | 25                   |
+| Informational     | 0              | 28                   |
 | Ways to run it    | CLI            | CLI, CI, CoCo plugin |
 | Who grades        | Python engine  | Python engine        |
 | Agent pieces      | 3 loose skills | 1 plugin, 2 skills   |
@@ -70,9 +70,11 @@ The per-rule verdicts come from the capability map in [README.md](README.md), se
 
 **Reconciled on 2026-12-26.** This document was first drafted without the README and listed about 31 drops and 13 deferrals. Its lists now follow the README map. Both blind reviews ran before this change and did not see the new counts.
 
+**Fact-checked and corrected on 2026-12-26.** Every source card this document cites (56) was checked against its live page, except one that refuses automated reads. About 25 statements were corrected or narrowed. One changed a decision: `SEC_007`, `SEC_032` and `COST_047` moved from drop to defer. See round 4 in [verification-report](verification-report.md).
+
 | README verdict  | Rules | What this document does               |
 |-----------------|-------|--------------------------------------|
-| DUPLICATE-DROP  | 14    | Drop 14                              |
+| DUPLICATE-DROP  | 14    | Drop 11; defer 3                     |
 | DUPLICATE-DEFER | 54    | Defer 25; keep or fix 29             |
 | CONFLICT        | 4     | Fix 4                                |
 | COMPLEMENT      | 71    | Keep or fix 70; drop 1 (`COST_020`)  |
@@ -83,7 +85,7 @@ The 29 DUPLICATE-DEFER rules that stay scored are ones where the native feature 
 | Rule group                 | Native verdict | Disposition |
 |----------------------------|----------------|-------------|
 | MFA, service passwords     | Covered well   | Drop        |
-| Dormant users, brute force | Covered well   | Drop        |
+| Dormant users, brute force | Opt-in package | Defer       |
 | Storage and MV waste       | Covered well   | Drop        |
 | AISQL view check           | View retiring  | Drop        |
 | Large exports              | Covered Ent+   | Defer       |
@@ -108,22 +110,22 @@ The 29 DUPLICATE-DEFER rules that stay scored are ones where the native feature 
 | Offline static checks      | Not covered    | Keep        |
 | "Is the control on" checks | Not covered    | Keep        |
 
-**Drop (15 rules). Snowflake does it, or the rule can no longer work.** Retire the 14 native-covered rules only after a side-by-side run on one account: the native features exist, but nobody has measured how well they detect.
+**Drop (12 rules). Snowflake does it, or the rule can no longer work.** Retire the 11 native-covered rules only after a side-by-side run on one account: the native features exist, but nobody has measured how well they detect.
 
-- `SEC_002`, `SEC_006`, `SEC_011`, `SEC_016` (MFA, service-user passwords, password-only users). Snowflake now blocks password-only sign-in for human users in a rollout documented for August to October 2026, and the always-on, free Security Essentials package checks MFA ([t1-sec-mfa-password-deprecation](sources/t1-sec-mfa-password-deprecation.md), [t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md)). Caveat: accounts with an extension can still hold password-only users.
-- `SEC_007`, `SEC_032`, `COST_047` (dormant users, brute force, inactive users with grants). Security Essentials scans for dormant sign-ins and authentication-failure volume, is on by default and is free on its schedule ([t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md)). Its thresholds were not compared with Snowfort's.
+- `SEC_002`, `SEC_006`, `SEC_011`, `SEC_016` (MFA, service-user passwords, password-only users). Snowflake is blocking password-only sign-in for human users, in a rollout documented for August to October 2026 (completion not confirmed), and the always-on, free Security Essentials package checks MFA ([t1-sec-mfa-password-deprecation](sources/t1-sec-mfa-password-deprecation.md), [t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md)). Caveat: accounts with an extension can still hold password-only users.
 - `COST_007`, `COST_012`, `COST_013`, `COST_014`, `COST_015`, `COST_039`, `COST_040` (unused tables, short-lived permanent tables, unused materialized views, clustering and search-optimization cost, cold storage). Snowsight's Cost Insights names nine insights that match these closely and adds an estimated saving ([t2-ops-cost-insights-docs](sources/t2-ops-cost-insights-docs.md)).
 - `COST_020` (AISQL adoption). This is the one drop that does not rest on native cover. The rule fires when `CORTEX_AISQL_USAGE_HISTORY` cannot be read, and Snowflake lists that view as slated for deprecation on 2027-01-15 ([AI cost management](https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance), checked 2026-12-26). Once the view is gone, the rule would fire on every account. Its replacement view is already read by `COST_016`-`COST_019`.
 
-**Defer (25 rules, demote to informational, revisit by mid-2027).**
+**Defer (28 rules, demote to informational, revisit by mid-2027).**
 
-- Cortex spend alarms: `COST_016`, `COST_019`, `COST_021`, `COST_023`, `COST_025`, `COST_027`, `COST_031`, `COST_033`, `COST_042`, `COST_044`. Per-user quotas are GA and block AI access at the limit, cost anomaly detection is always on, and budgets now cover more AI services ([t2-ops-rn-10-29-quotas-anomaly-monitors](sources/t2-ops-rn-10-29-quotas-anomaly-monitors.md), [t2-ops-cost-anomalies-docs](sources/t2-ops-cost-anomalies-docs.md), [t2-ops-rn-feature-updates-2026](sources/t2-ops-rn-feature-updates-2026.md)). Not a drop yet: blocking is described for AI access only, the edition is not stated, and tag-scoped anomaly monitors are in preview.
+- Cortex spend alarms: `COST_016`, `COST_019`, `COST_021`, `COST_023`, `COST_025`, `COST_027`, `COST_031`, `COST_033`, `COST_042`, `COST_044`. Per-user quotas are GA and can be set to block AI access at the limit, cost anomaly detection is always on, and budgets now cover more AI services ([t2-ops-rn-10-29-quotas-anomaly-monitors](sources/t2-ops-rn-10-29-quotas-anomaly-monitors.md), [t2-ops-cost-anomalies-docs](sources/t2-ops-cost-anomalies-docs.md), [t2-ops-rn-feature-updates-2026](sources/t2-ops-rn-feature-updates-2026.md)). Not a drop yet: blocking is described for AI access only, the edition is not stated, and tag-scoped anomaly monitors are in preview.
 - `CORTEX_002`, `CORTEX_003`, `CORTEX_005`, `CORTEX_006` (guess at AI usage by matching query text). Snowflake now records an `agent_type` column in query history and has an AI Governance page listing every agent ([t2-ops-rn-feature-updates-2026](sources/t2-ops-rn-feature-updates-2026.md), [t1-sec-ai-governance-page](sources/t1-sec-ai-governance-page.md)). The text-matching is fragile, but the page is still in preview and the AI Security package is opt-in and billed.
+- `SEC_007`, `SEC_032`, `COST_047` (dormant users, brute force, inactive users with grants). The scanners for dormant sign-ins and authentication failures are in the Threat Intelligence package, which is off by default ([t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md)). Their thresholds were not compared with Snowfort's. These three were listed as drops until the 2026-12-26 fact-check found the package was wrongly named as Security Essentials.
 - `SEC_034` (large exports). The Data Security package (GA 2026-10-26) flags anomalous unloads and data movement policies (GA 2026-08-19) can block them, but the package is opt-in and billed and the policies need Enterprise Edition ([t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md), [t1-sec-data-movement-policies](sources/t1-sec-data-movement-policies.md)).
 - `SEC_014` (thin private-connectivity check). Security Essentials checks for an account network policy, but no card shows it testing for open address ranges.
-- `GOV_034` (samples column values for PII; off by default). Native sensitive data classification does this with an AI mode that went GA on 2026-12-07, but needs Enterprise Edition ([t1-sec-sensitive-data-classification](sources/t1-sec-sensitive-data-classification.md)). It is also the only Snowfort rule that reads customer rows.
-- `SEC_012`, `SEC_013`, `SEC_015`, `SEC_031` (presence checks, most of which the CIS scanner package also runs). The CIS package is off by default and costs serverless credits; one practitioner turned it off for that reason ([t1-sec-tspannhw-trust-center-cost](sources/t1-sec-tspannhw-trust-center-cost.md)). Rule of thumb: when the package is on, show the rule as a pointer to Trust Center; when it is off, keep scoring it.
-- `GOV_004`, `GOV_031` (guess sensitive columns from their names). Native classification is better but needs Enterprise Edition.
+- `GOV_034` (samples column values for PII; off by default). Native sensitive data classification has an AI mode that the release index lists as GA on 2026-12-07, though its docs page still shows a preview badge. It needs Enterprise Edition, and the page does not say whether it samples values the way this rule does ([t1-sec-sensitive-data-classification](sources/t1-sec-sensitive-data-classification.md)). It is also the only Snowfort rule that reads customer rows.
+- `SEC_012`, `SEC_013`, `SEC_015`, `SEC_031` (presence checks, most of which the CIS scanner package also runs). The CIS package is off by default and costs serverless credits; one practitioner recommends turning it off for that reason ([t1-sec-tspannhw-trust-center-cost](sources/t1-sec-tspannhw-trust-center-cost.md)). Rule of thumb: when the package is on, show the rule as a pointer to Trust Center; when it is off, keep scoring it.
+- `GOV_004`, `GOV_031` (guess sensitive columns from their names). Native classification reads the data instead of the name, but needs Enterprise Edition, and no accuracy figures are published.
 - `OPS_011` (data metric function coverage). The native data quality dashboard is in preview ([t2-ops-dq-dashboard-dec14-rn](sources/t2-ops-dq-dashboard-dec14-rn.md)).
 - `COST_006` (underused warehouse). Partly covered by Cost Insights and by Adaptive Warehouses.
 - All Snowflake-hosted packaging (Native App, Trust Center extension, managed MCP server). See Option C.
@@ -131,24 +133,24 @@ The 29 DUPLICATE-DEFER rules that stay scored are ones where the native feature 
 **Fix (needed whichever option is chosen).**
 
 - The `--cortex` summary still calls `SNOWFLAKE.CORTEX.COMPLETE`, and `COST_043` checks six legacy function signatures. Move both to the `AI_*` names (inventory notes 5 and 6).
-- Check every rule that reads `ACCESS_HISTORY` for the `invoker_identity` column, which a behavior change replaces with `agents_info`. Re-test the RBAC rules against the change that applies user grants regardless of secondary roles ([t1-sec-bcr-2026-07-bundle](sources/t1-sec-bcr-2026-07-bundle.md)).
+- Check every rule that reads `ACCESS_HISTORY` for the `invoker_identity` column, which a behavior change replaces with `agents_info`. That change is in the 2026_07 bundle ([t1-sec-bcr-2026-07-bundle](sources/t1-sec-bcr-2026-07-bundle.md)). Re-test the RBAC rules against BCR-2438, which applies user grants regardless of secondary roles; it is in the [2026_08 bundle](https://docs.snowflake.com/en/release-notes/bcr-bundles/2026_08_bundle), disabled by default.
 - Make the four conflicting rules (`COST_001`, `COST_005`, `COST_010`, `PERF_023`) and the sizing rules (`COST_034`-`COST_036`, `PERF_006`-`PERF_008`, `PERF_020`) skip Adaptive Warehouses, where size, clusters and suspend can no longer be set, and add one new check for `QUERY_THROUGHPUT_MULTIPLIER = 0`, which means uncapped ([t2-ops-adaptive-compute-docs](sources/t2-ops-adaptive-compute-docs.md), [t2-ops-revefi-adaptive-review](sources/t2-ops-revefi-adaptive-review.md)). Do not tell users to move to Adaptive: three practitioner write-ups found it is not always cheaper ([t2-ops-select-adaptive-vs-gen1](sources/t2-ops-select-adaptive-vs-gen1.md), [t2-ops-devto-adaptive-etl-revert](sources/t2-ops-devto-adaptive-etl-revert.md)).
 - Rebase `PERF_002`-`PERF_005` on the `QUERY_INSIGHTS` view where it exists, and keep Snowfort's value as the account-level roll-up with a pass or fail ([t2-ops-query-insights-docs](sources/t2-ops-query-insights-docs.md)).
 - Make `PERF_001` and `PERF_011` skip tables using `CLUSTER BY AUTO` ([t2-ops-optima-clustering-key-selection-ga](sources/t2-ops-optima-clustering-key-selection-ga.md)).
-- Teach `OPS_009`, `OPS_015`, `OPS_016` about DCM Projects, which Snowflake's own skill now prefers ([t3-waf-skill-commit-history](sources/t3-waf-skill-commit-history.md)). Teach `REL_005` about Optimized Refresh and RPO Assurance ([t2-ops-optimized-refresh-rpo-docs](sources/t2-ops-optimized-refresh-rpo-docs.md)).
-- Pillar names conflict with Snowflake's. Snowfort scores six pillars plus a stray "Other" for `CORTEX_*`; Snowflake has five pillars and two lenses ([t3-waf-blog-2026-update](sources/t3-waf-blog-2026-update.md)). Fold Governance into Security and Governance and tag the Cortex rules as the AI governance lens.
+- Teach `OPS_009`, `OPS_015`, `OPS_016` about DCM Projects, which Snowflake's own skill now calls the "native declarative option" ([t3-waf-skill-commit-history](sources/t3-waf-skill-commit-history.md)). Teach `REL_005` about Optimized Refresh and RPO Assurance; RPO Assurance needs Business Critical Edition and the account team to turn it on ([t2-ops-optimized-refresh-rpo-docs](sources/t2-ops-optimized-refresh-rpo-docs.md)).
+- Pillar names conflict with Snowflake's. Snowfort scores six pillars plus a stray "Other" for `CORTEX_*`; Snowflake has five pillars and two lenses ([t3-waf-blog-2026-update](sources/t3-waf-blog-2026-update.md); the page refuses automated reads, so this rests on search excerpts). Fold Governance into Security and Governance and tag the Cortex rules as the AI governance lens.
 - Merge internal duplicates (inventory note 10), add a `native_equivalent` and `tier` field to rule metadata (none exists in code), and fix the stale docs that still say 116 rules and "Snowarch".
-- Revisit the `COST_001` default of a 1-second auto-suspend. The FinOps Foundation paper recommends about 60 seconds for development and 120 to 300 for production ([t2-ops-finops-foundation-data-cloud](sources/t2-ops-finops-foundation-data-cloud.md)).
-- Optional new rule: databases with no backup policy. No native check flags this ([t2-ops-backups-docs](sources/t2-ops-backups-docs.md)).
+- Revisit the `COST_001` default of a 1-second auto-suspend. The FinOps Foundation paper recommends about 60 seconds for non-production and ad hoc work and 120 to 300 for production ([t2-ops-finops-foundation-data-cloud](sources/t2-ops-finops-foundation-data-cloud.md)).
+- Optional new rule: databases with no backup policy. The backup docs and the Trust Center overview describe no such check ([t2-ops-backups-docs](sources/t2-ops-backups-docs.md)).
 
 **Keep (no native feature does it, or native only gives one account-wide number).**
 
-- RBAC shape: `SEC_001a`-`SEC_001d`, `SEC_004`, `SEC_005`, `SEC_007_ROLE`, `SEC_007_USER`, `SEC_008`, `SEC_008_ROLE`, `SEC_008_USER`, `SEC_024`-`SEC_029`. Snowflake's skill has no role hierarchy or least-privilege analysis ([t3-waf-controls-security](sources/t3-waf-controls-security.md)).
+- RBAC shape: `SEC_001a`-`SEC_001d`, `SEC_004`, `SEC_005`, `SEC_007_ROLE`, `SEC_007_USER`, `SEC_008`, `SEC_008_ROLE`, `SEC_008_USER`, `SEC_024`-`SEC_029`. Snowflake's skill has no role hierarchy analysis, and its only least-privilege check is for tasks and procedures owned by admin roles ([t3-waf-controls-security](sources/t3-waf-controls-security.md)).
 - Masking and row-policy coverage: `SEC_009`, `SEC_010`, `SEC_019`, `GOV_005`, `GOV_030`, `GOV_032`, `GOV_033` (merge the family).
 - Other security: `SEC_003`, `SEC_018`, `SEC_020`, `SEC_022`, `SEC_023`, `SEC_033`, `SEC_035`, and one merged Trust Center pointer each for "scanners on" (`SEC_017` into `SEC_030`) and "open findings" (`SEC_036` into `SEC_021`).
-- Reliability `REL_001`-`REL_010`. Eight of Snowflake's 19 reliability controls are questions put to the user, and it has nothing on pipeline health or replication lag ([t3-waf-controls-reliability](sources/t3-waf-controls-reliability.md)).
+- Reliability `REL_001`-`REL_010`. Eight of Snowflake's 19 reliability controls include a question put to the user, and six are wholly manual, and it has nothing on pipeline health or replication lag ([t3-waf-controls-reliability](sources/t3-waf-controls-reliability.md)).
 - Operations `OPS_001`-`OPS_010`, `OPS_012`-`OPS_016`. Snowflake's checks return account-level figures; Snowfort names the objects.
-- Governance `GOV_001`-`GOV_003`, `GOV_006`-`GOV_009`, `GOV_025`, `GOV_026`. For `GOV_009` (Iceberg), native orphan-file cleanup is in preview, but nothing native checks governance settings ([t2-ops-iceberg-orphan-file-deletion-docs](sources/t2-ops-iceberg-orphan-file-deletion-docs.md)).
+- Governance `GOV_001`-`GOV_003`, `GOV_006`-`GOV_009`, `GOV_025`, `GOV_026`. For `GOV_009` (Iceberg), native orphan-file cleanup is in preview with a narrow scope, and its page describes no check of governance settings ([t2-ops-iceberg-orphan-file-deletion-docs](sources/t2-ops-iceberg-orphan-file-deletion-docs.md)).
 - Cost: `COST_002` (merged with `COST_036`), `COST_003`, `COST_004`, `COST_008`, `COST_009`, `COST_011`, `COST_037`, `COST_038`, `COST_045`, `COST_046`. Cost Insights lists nothing for timeouts, cloud-services ratio, or data transfer ([t2-ops-cost-insights-docs](sources/t2-ops-cost-insights-docs.md)).
 - Cortex "is the control on" checks: `COST_018`, `COST_022`, `COST_024`, `COST_026`, `COST_028`, `COST_029`, `COST_030`, `COST_032`, `COST_043` (after its fix), `CORTEX_001`, `CORTEX_004`, `CORTEX_007`.
 - Cortex model choice: `COST_017` (checks calls against Snowfort's own allowlist, so the `CORTEX_MODELS_ALLOWLIST` change does not affect it) and `COST_041` (after its hardcoded model list is updated).
@@ -174,9 +176,9 @@ The first two changes are to move the `--cortex` call to `AI_COMPLETE` with a su
 ### Honest limits of this recommendation
 
 - This document was drafted from the source cards and the capability inventory before [README.md](README.md) existed. Its rule lists were reconciled with the README on 2026-12-26; the options and council sections were not re-reviewed.
-- Three rounds of citation checking each found more than 10% of sampled cards with a fault (14.3%, 20.8% and 20.8%), so the citations are stamped NOT fact-checked. Almost every fault was a wrong section label or a trailing full stop; one quote in round 3 did not match its source text ([verification-report](verification-report.md)). The cards' substance held, but the band is above the usual bar.
+- Three rounds of citation checking each found more than 10% of sampled cards with a fault (14.3%, 20.8% and 20.8%), so the evidence document is stamped NOT fact-checked. A fourth pass then checked all 56 cards cited here and corrected what it found; no independent sample has been run on the corrected text. Almost every fault was a wrong section label or a trailing full stop; one quote in round 3 did not match its source text ([verification-report](verification-report.md)). The cards' substance held, but the band is above the usual bar.
 - There is no primary evidence yet that the agent door works. Option D's agent side is stamped **NO PRIMARY EVIDENCE** until the Phase 2 test below is run on a real account.
-- No source shows demand for third-party CoCo skills, and no Snowfort usage numbers were in the evidence. Snowflake's own WAF skill showed 29 installs on the skills.sh registry ([t4-agent-coco-skills-community-repo](sources/t4-agent-coco-skills-community-repo.md)).
+- No source shows demand for third-party CoCo skills, and no Snowfort usage numbers were in the evidence. Snowflake's own WAF skill showed 29 installs on the [skills.sh registry](https://skills.sh/snowflake-labs/coco-skills/well-architected-framework-assessment), a counter fed only by that site's own CLI.
 
 Phase 2 test, as a sketch (the manifest carries run metadata, so compare the violations only):
 
@@ -209,7 +211,7 @@ The options differ in two things: where the grading happens (a Python engine, an
 
 Yes, one. Two constraints pull against each other:
 
-- **Pole X, be agent-native.** People increasingly work inside CoCo; Snowflake reports 32% of its users use it ([t4-agent-futurum-q3-fy27-adoption](sources/t4-agent-futurum-q3-fy27-adoption.md)). The normal way to be agent-native is to let the model run the SQL and decide the grade, which is how Snowflake's own skill works.
+- **Pole X, be agent-native.** Snowflake reports that 32% of its users use CoCo ([t4-agent-futurum-q3-fy27-adoption](sources/t4-agent-futurum-q3-fy27-adoption.md)). The normal way to be agent-native is to let the model run the SQL and decide the grade, which is how Snowflake's own skill works.
 - **Pole Y, be deterministic.** The one property native tooling lacks is the same answer every run, which is what a CI gate needs. The normal way to get that is a standalone engine outside the agent.
 
 Ideal final result: the deterministic grade appears inside the agent conversation by itself, using the engine and the JSON manifest Snowfort already has, without the model ever deciding a result.
@@ -226,7 +228,7 @@ Option D is the option that holds both poles. Options A and B each concede one.
 
 - Smallest change; all code exists.
 - Keeps the one clear difference from native tooling: same answer every run.
-- No dependence on CoCo's skill and plugin formats, which changed several times in six months ([t3-waf-release-notes-2026](sources/t3-waf-release-notes-2026.md)).
+- No dependence on CoCo's skill and plugin formats.
 
 **Cons.**
 
@@ -250,7 +252,7 @@ flowchart LR
     Eng --> Out[Grade, JSON, exit code]
 ```
 
-Minimum viable version: The smallest version that delivers the core value is: drop the 15 rules listed above, fix the two dated breakages, and ship 1.2.0 to PyPI with a `tier` field.
+Minimum viable version: The smallest version that delivers the core value is: drop the 12 rules listed above, fix the two dated breakages, and ship 1.2.0 to PyPI with a `tier` field.
 
 ### Option B: SQL-only skill pack
 
@@ -270,7 +272,7 @@ Minimum viable version: The smallest version that delivers the core value is: dr
 - Rules that need real code (role-graph analysis, static SQL linting with sqlfluff, Permifrost comparison) do not fit.
 - No CI gate and no offline mode.
 - Puts Snowfort in head-to-head competition with Snowflake's own free skill in the same format.
-- Every run costs the user AI credits ([t4-agent-ai-pricing](sources/t4-agent-ai-pricing.md)).
+- Running it inside CoCo bills AI credits, on top of warehouse credits for the SQL it runs ([t4-agent-ai-pricing](sources/t4-agent-ai-pricing.md)).
 
 **Key tradeoffs.** Gains the widest reach, gives up determinism and the code-heavy rules. Concedes Pole Y.
 
@@ -342,7 +344,7 @@ Minimum viable version: The smallest version that delivers the core value is: a 
 
 - Holds both poles: same answer in CI and in the agent.
 - Builds on what exists: three CLI-wrapping skills and a JSON manifest with remediation text are already in the repository (inventory note 13).
-- Snowfort's findings carry severity and name the objects, which is what a reviewer said Snowflake's skill lacks ([t3-waf-dynamicdata-acid-test](sources/t3-waf-dynamicdata-acid-test.md)).
+- Snowfort's findings carry severity and an order; a reviewer said Snowflake's skill lists findings unordered, in one even tone, with severity language removed ([t3-waf-dynamicdata-acid-test](sources/t3-waf-dynamicdata-acid-test.md)).
 - Complements Snowflake's skill instead of copying it.
 
 **Cons.**
@@ -350,7 +352,7 @@ Minimum viable version: The smallest version that delivers the core value is: a 
 - Does not reach Snowsight: plugins are unsupported there and local skills do not carry over.
 - The user still needs Python and the `snowfort` package on the machine where CoCo runs.
 - A cold scan takes 2 to 5 minutes, which may be too long for a comfortable agent turn.
-- Plugins are not signed or verified by Snowflake, so users must trust the author ([t4-agent-coco-cli-plugins](sources/t4-agent-coco-cli-plugins.md)).
+- Plugins are not signed or verified by Snowflake, so users must trust the author ([CoCo Desktop plugins page](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-desktop/plugins)).
 - Two surfaces to keep working.
 - No primary evidence yet that the agent door behaves as described.
 
@@ -386,7 +388,7 @@ Minimum viable version: The smallest version that delivers the core value is: th
 
 - Lowest ongoing cost; follows the owner's rule to its end.
 - The checks reach every user of Snowflake's skill.
-- The skill is Apache 2.0, so contribution is allowed ([t3-waf-coco-skills-readme](sources/t3-waf-coco-skills-readme.md)).
+- The skill is Apache 2.0, and changes go in through pull request review ([t3-waf-coco-skills-readme](sources/t3-waf-coco-skills-readme.md)).
 
 **Cons.**
 
@@ -450,32 +452,32 @@ The evidence deliverable is [README.md](README.md), with the capability map in i
 
 **TF1. Snowflake's WAF skill is real, free and model-graded.** It has 67 controls across five pillars; security and performance are fully automated, the other three mix SQL with questions to the user. One AI subagent per pillar runs the SQL and grades each control "holistically" on a three-step scale. Its own text says it "is not a comprehensive audit" and results may vary by model, and it forbids severity words. It returns single account-level figures, not lists of objects. It is not bundled with CoCo, has had one content change in about seven months, and has a known false positive open for over four months. It was first committed on 2026-05-28, before the date in the problem statement. Cards: [t3-waf-skill-skillmd](sources/t3-waf-skill-skillmd.md), [t3-waf-controls-security](sources/t3-waf-controls-security.md), [t3-waf-controls-cost](sources/t3-waf-controls-cost.md), [t3-waf-controls-performance](sources/t3-waf-controls-performance.md), [t3-waf-controls-reliability](sources/t3-waf-controls-reliability.md), [t3-waf-controls-opex](sources/t3-waf-controls-opex.md), [t3-waf-skill-commit-history](sources/t3-waf-skill-commit-history.md), [t3-waf-issue-80-sec2-false-positive](sources/t3-waf-issue-80-sec2-false-positive.md), [t3-waf-dynamicdata-acid-test](sources/t3-waf-dynamicdata-acid-test.md), [t3-waf-bundled-skills-docs](sources/t3-waf-bundled-skills-docs.md). Strength: strong (primary artifact plus one independent review).
 
-**TF2. Security is where native cover is deepest.** Trust Center has five scanner packages and shipped about nine dated changes in the window, including one-click remediation and the AI Security and Data Security packages. Snowflake is also blocking password-only sign-in. Limits: Trust Center checks only that a control exists, every package except Security Essentials is off by default and costs credits, and it is unclear which CIS benchmark version it tracks. Cards: [t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md), [t1-sec-feature-updates-2026-index](sources/t1-sec-feature-updates-2026-index.md), [t1-sec-trust-center-remediation](sources/t1-sec-trust-center-remediation.md), [t1-sec-mfa-password-deprecation](sources/t1-sec-mfa-password-deprecation.md), [t1-sec-cis-benchmark-v2](sources/t1-sec-cis-benchmark-v2.md), [t1-sec-tspannhw-trust-center-cost](sources/t1-sec-tspannhw-trust-center-cost.md). Strength: strong for what exists; one practitioner source for the cost objection.
+**TF2. Security is where native cover is deepest.** Trust Center has five scanner packages and shipped about nine dated changes in the window, including one-click remediation and the AI Security and Data Security packages. Snowflake is also blocking password-only sign-in. Limits: some Trust Center checks only confirm that a control exists, every package except Security Essentials is off by default and costs credits, and it is unclear which CIS benchmark version it tracks. Cards: [t1-sec-trust-center-overview](sources/t1-sec-trust-center-overview.md), [t1-sec-feature-updates-2026-index](sources/t1-sec-feature-updates-2026-index.md), [t1-sec-trust-center-remediation](sources/t1-sec-trust-center-remediation.md), [t1-sec-mfa-password-deprecation](sources/t1-sec-mfa-password-deprecation.md), [t1-sec-cis-benchmark-v2](sources/t1-sec-cis-benchmark-v2.md), [t1-sec-tspannhw-trust-center-cost](sources/t1-sec-tspannhw-trust-center-cost.md). Strength: strong for what exists; one practitioner source for the cost objection.
 
-**TF3. Cost waste and AI spend alarms are covered natively; settings discipline is not.** Cost Insights names nine savings insights that match Snowfort's storage and waste rules. Cost anomaly detection is always on, and per-user quotas are GA with blocking for AI access. Nothing native flags statement timeouts, cloud-services ratio, data transfer, or per-object tagging. Cards: [t2-ops-cost-insights-docs](sources/t2-ops-cost-insights-docs.md), [t2-ops-cost-anomalies-docs](sources/t2-ops-cost-anomalies-docs.md), [t2-ops-rn-10-29-quotas-anomaly-monitors](sources/t2-ops-rn-10-29-quotas-anomaly-monitors.md), [t2-ops-finops-foundation-data-cloud](sources/t2-ops-finops-foundation-data-cloud.md). Strength: strong.
+**TF3. Cost waste and AI spend alarms are covered natively; settings discipline is not.** Cost Insights names nine savings insights that match Snowfort's storage and waste rules. Cost anomaly detection is always on, and per-user quotas are GA with blocking for AI access. Cost Insights lists nothing for statement timeouts, cloud-services ratio, data transfer, or per-object tagging; other native features were not searched for these. Cards: [t2-ops-cost-insights-docs](sources/t2-ops-cost-insights-docs.md), [t2-ops-cost-anomalies-docs](sources/t2-ops-cost-anomalies-docs.md), [t2-ops-rn-10-29-quotas-anomaly-monitors](sources/t2-ops-rn-10-29-quotas-anomaly-monitors.md), [t2-ops-finops-foundation-data-cloud](sources/t2-ops-finops-foundation-data-cloud.md). Strength: strong.
 
-**TF4. Performance cover is per query and visual, and two new features change what sizing advice means.** Query Insights and Performance Explorer show the same signals Snowfort checks (spilling, queuing, pruning) but give no pass or fail and no account-level roll-up. Adaptive Warehouses remove size, cluster and suspend settings, and automatic clustering key selection went GA on 2026-12-04. Three practitioner write-ups found Adaptive is not always cheaper. Cards: [t2-ops-query-insights-docs](sources/t2-ops-query-insights-docs.md), [t2-ops-performance-explorer-docs](sources/t2-ops-performance-explorer-docs.md), [t2-ops-adaptive-compute-docs](sources/t2-ops-adaptive-compute-docs.md), [t2-ops-optima-clustering-key-selection-ga](sources/t2-ops-optima-clustering-key-selection-ga.md), [t2-ops-select-adaptive-vs-gen1](sources/t2-ops-select-adaptive-vs-gen1.md), [t2-ops-devto-adaptive-etl-revert](sources/t2-ops-devto-adaptive-etl-revert.md). Strength: strong on features; moderate on the Adaptive caution (preview-era tests).
+**TF4. Performance cover is per query and visual, and two new features change what sizing advice means.** Query Insights and Performance Explorer show several of the signals Snowfort checks (such as spilling and queuing) but give no pass or fail. Performance Explorer does show account-level views. Adaptive Warehouses remove size, cluster and suspend settings, and automatic clustering key selection went GA on 2026-12-04. Three practitioner write-ups found Adaptive is not always cheaper. Cards: [t2-ops-query-insights-docs](sources/t2-ops-query-insights-docs.md), [t2-ops-performance-explorer-docs](sources/t2-ops-performance-explorer-docs.md), [t2-ops-adaptive-compute-docs](sources/t2-ops-adaptive-compute-docs.md), [t2-ops-optima-clustering-key-selection-ga](sources/t2-ops-optima-clustering-key-selection-ga.md), [t2-ops-select-adaptive-vs-gen1](sources/t2-ops-select-adaptive-vs-gen1.md), [t2-ops-devto-adaptive-etl-revert](sources/t2-ops-devto-adaptive-etl-revert.md). Strength: strong on features; moderate on the Adaptive caution (preview-era tests).
 
-**TF5. Reliability and operations are thinly covered.** Snowflake's skill has no check for pipeline failures, replication lag or data freshness, and no native feature flags a database with no backup policy or an account with no failover group. Bundled CoCo skills answer questions on demand but give no rule list or repeatable score. Cards: [t3-waf-controls-reliability](sources/t3-waf-controls-reliability.md), [t2-ops-backups-docs](sources/t2-ops-backups-docs.md), [t2-ops-optimized-refresh-rpo-docs](sources/t2-ops-optimized-refresh-rpo-docs.md), [t2-ops-coco-bundled-skills-docs](sources/t2-ops-coco-bundled-skills-docs.md). Strength: moderate (argument from absence in the pages read).
+**TF5. Reliability and operations are thinly covered.** Snowflake's skill has no check for pipeline failures, replication lag or data freshness, and the pages read describe no check for a database with no backup policy or an account with no failover group. Bundled CoCo skills answer questions on demand but are not described as a rule-based WAF review; one of them, `ai-readiness-score`, does produce a composite score for AI readiness. Cards: [t3-waf-controls-reliability](sources/t3-waf-controls-reliability.md), [t2-ops-backups-docs](sources/t2-ops-backups-docs.md), [t2-ops-optimized-refresh-rpo-docs](sources/t2-ops-optimized-refresh-rpo-docs.md), [t2-ops-coco-bundled-skills-docs](sources/t2-ops-coco-bundled-skills-docs.md). Strength: moderate (argument from absence in the pages read).
 
 **TF6. Nothing native checks code before it is deployed, but Snowfort's offline story is small.** No card describes a native static or offline check. Only 10 of 164 Snowfort rules run offline (inventory section 0). Strength: moderate.
 
 **TF7. The agent platform has several doors, each with a catch.**
 
 - Skills install from a GitHub URL; there is no Marketplace route for skills, and catalog sharing works only inside one account ([t4-agent-neo4j-skills-distribution](sources/t4-agent-neo4j-skills-distribution.md), [t4-agent-skill-plugin-sharing](sources/t4-agent-skill-plugin-sharing.md)).
-- Plugins bundle skills and MCP servers and install with `cortex plugin install owner/repo`, but only in CoCo CLI and Desktop, and they are unsigned ([t4-agent-coco-cli-plugins](sources/t4-agent-coco-cli-plugins.md)). Web check: Snowsight "supports skills only" ([Snowsight skills page](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-snowsight/skills-and-plugins)).
-- A Snowflake-managed MCP server can expose stored procedures as tools, with a 15-minute call limit and 250 KB response cap ([t4-agent-managed-mcp-server](sources/t4-agent-managed-mcp-server.md)). Snowflake archived its own self-hosted MCP server on 2026-11-17 ([t4-agent-snowflake-labs-mcp-issues](sources/t4-agent-snowflake-labs-mcp-issues.md)).
+- Plugins bundle skills and MCP servers and install with `cortex plugin install owner/repo`, but only in CoCo CLI and Desktop, and they are unsigned ([t4-agent-coco-cli-plugins](sources/t4-agent-coco-cli-plugins.md), [CoCo Desktop plugins page](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-desktop/plugins)). Web check: Snowsight "supports skills only" ([Snowsight skills page](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-snowsight/skills-and-plugins)).
+- A Snowflake-managed MCP server can expose stored procedures as tools, with a 15-minute call limit and 250 KB response cap ([t4-agent-managed-mcp-server](sources/t4-agent-managed-mcp-server.md)). The self-hosted server, `Snowflake-Labs/mcp`, was archived by its owner on 2026-11-17 ([t4-agent-snowflake-labs-mcp-issues](sources/t4-agent-snowflake-labs-mcp-issues.md)).
 - Native Apps can ship agents and MCP servers (GA 2026-08-07) and can add scanners to Trust Center, within the limits listed under Option C ([t4-agent-native-apps-agents-mcp-ga-rn](sources/t4-agent-native-apps-agents-mcp-ga-rn.md), [t1-sec-trust-center-extensions](sources/t1-sec-trust-center-extensions.md)). Web check: an app can request "IMPORTED PRIVILEGES ON SNOWFLAKE DB"; `SHOW` commands are not addressed ([Native App privileges page](https://docs.snowflake.com/en/developer-guide/native-apps/requesting-privs)).
-- A read-only session scope for agents is GA, which suits an audit tool ([t4-agent-rss-user-managed-coco-ga-rn](sources/t4-agent-rss-user-managed-coco-ga-rn.md)).
+- A user-managed Restricted Session Scope, which can make a single CoCo chat read-only, is GA (2026-09-14), which suits an audit tool ([t4-agent-rss-user-managed-coco-ga-rn](sources/t4-agent-rss-user-managed-coco-ga-rn.md)).
 - Agents and skills have a known attack surface: a 2026 prompt-injection flaw in CoCo CLI (fixed) and a study finding malicious skills in open registries ([t4-agent-promptarmor-sandbox-escape](sources/t4-agent-promptarmor-sandbox-escape.md), [t4-agent-arxiv-malicious-skills](sources/t4-agent-arxiv-malicious-skills.md)).
 
 Strength: strong for what the documentation says; no hands-on test of any door.
 
-**TF8. Demand is unproven either way.** Snowflake reports 32% of users use CoCo. Its WAF skill showed 29 installs on one registry. No source measures use of third-party skills or plugins, and the evidence holds no Snowfort usage figures. Cards: [t4-agent-futurum-q3-fy27-adoption](sources/t4-agent-futurum-q3-fy27-adoption.md), [t4-agent-coco-skills-community-repo](sources/t4-agent-coco-skills-community-repo.md). Strength: weak.
+**TF8. Demand is unproven either way.** Snowflake reports 32% of users use CoCo. Its WAF skill showed 29 installs on [one registry](https://skills.sh/snowflake-labs/coco-skills/well-architected-framework-assessment). No source measures use of third-party skills or plugins, and the evidence holds no Snowfort usage figures. Cards: [t4-agent-futurum-q3-fy27-adoption](sources/t4-agent-futurum-q3-fy27-adoption.md), [t4-agent-coco-skills-community-repo](sources/t4-agent-coco-skills-community-repo.md). Strength: weak.
 
 **TF9. Several platform changes break or weaken current Snowfort code.** A behavior-change bundle renames an `ACCESS_HISTORY` column, changes what an audit role sees in Information Schema, and removes model access control from `CORTEX_MODELS_ALLOWLIST`. The code still calls legacy Cortex function names and reads a view due for deprecation on 2027-01-15. Sources: [t1-sec-bcr-2026-07-bundle](sources/t1-sec-bcr-2026-07-bundle.md) and inventory notes 5 and 6. Strength: strong for the platform changes; the two deprecation dates came from the June validation document through the inventory and were confirmed in Snowflake's docs on 2026-12-26.
 
-**TF10. Evidence quality.** Three verification rounds sampled 21, 24 and 24 cards and failed 3, 5 and 5 (14.3%, 20.8% and 20.8%), all above the 10% band. Almost all failures were section-label or punctuation faults; round 3 found one quote that did not match its source text ([verification-report](verification-report.md)). Three cards that failed round 1 were still marked Core or Supporting in round 2. The planned GTM research directory does not exist. Unresolved in the cards: whether the two read-only session scope pages disagree about changing a scope mid-session, and how premium organization views are billed.
+**TF10. Evidence quality.** Three verification rounds sampled 21, 24 and 24 cards and failed 3, 5 and 5 (14.3%, 20.8% and 20.8%), all above the 10% band. Almost all failures were section-label or punctuation faults; round 3 found one quote that did not match its source text ([verification-report](verification-report.md)). A fourth pass on 2026-12-26 checked all 56 cards cited here and corrected them, without an independent re-sample. Three cards that failed round 1 were still marked Core or Supporting in round 2. The planned GTM research directory does not exist. Unresolved in the cards: whether the two read-only session scope pages disagree about changing a scope mid-session, and how premium organization views are billed.
 
 ## Prior Work
 

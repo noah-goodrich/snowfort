@@ -60,7 +60,7 @@
 
 > Resolves the name through the official CoCo plugin marketplace.
 
-> Administrators can ship plugins as part of a Snowflake connection profile.
+> Administrators can ship plugins as part of a Snowflake connection profile
 
 **Access status:** live
 

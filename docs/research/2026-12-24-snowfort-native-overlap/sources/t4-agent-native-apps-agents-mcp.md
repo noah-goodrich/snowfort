@@ -52,7 +52,7 @@
 
 ## Verified Quote(s)
 
-**Location reference:** Opening list of AI objects (first quote); section on agent execution rights (second quote); Snowflake-managed MCP server limitations (third quote); caller grants section (fourth quote).
+**Location reference:** Overview, opening list of AI objects (first quote); Overview > Security model, a subsection that holds the second, third and fourth quotes.
 
 > A Snowflake Native App can include three kinds of AI objects:
 
