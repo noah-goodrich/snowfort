@@ -114,7 +114,7 @@ class TestCortexSynthesizerStructured:
         assert "unavailable" in s.tl_dr
 
     @pytest.mark.parametrize("rows", [[], [(None,)], [("",)]])
-    def test_empty_result_reports_unavailable_model(self, rows):
+    def test_empty_result_reports_unavailable_model(self, rows, caplog):
         """AI_COMPLETE returns NULL for a failed record instead of raising."""
         cursor = MagicMock()
         cursor.fetchall.return_value = rows
@@ -122,6 +122,7 @@ class TestCortexSynthesizerStructured:
         s = syn.summarize_structured([_make_violation()])
         assert "unavailable" in s.tl_dr
         assert "some-model" in s.tl_dr
+        assert "some-model" in caplog.text
 
 
 # ---------------------------------------------------------------------------

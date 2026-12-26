@@ -145,6 +145,7 @@ class CortexSynthesizer(AISynthesizerProtocol):
             logger.error("Cortex summary failed: %s", e)
             return CortexSummary(tl_dr=f"Cortex summary unavailable: {e}")
 
+        logger.warning("Cortex summary returned no result from model %s", self.model)
         return CortexSummary(
             tl_dr=f"Cortex summary unavailable: {self.model} returned no result. "
             "Check that the model is available in your account and region."
