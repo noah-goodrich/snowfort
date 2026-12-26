@@ -314,3 +314,22 @@ Most of the rest were claims that nothing native exists, resting on one page tha
 - The corrected text has not had an independent re-sample, so the stamp in `README.md` stays as it is.
 - Links in `recommendation.md` that point straight to a web page, not to a card, were not part of this pass, except the three added or corrected by it.
 - Whether CoCo's own install path feeds the skills.sh install counter is unknown. The round 2 reviewer's statement that it never does was not confirmed.
+
+# Citation check, round 5 (independent sample after corrections, 2026-12-26)
+
+A fresh verifier, told nothing about earlier rounds, sampled every third card that the corrected `recommendation.md` cites: 18 cards, one of which refuses automated reads.
+
+**Verified / failed / inaccessible:** 16 / 1 / 1
+
+**Failure rate:** 1 / (16 + 1) = 5.9%, just above the 5% bar. The one failure was a location label in `t2-ops-coco-bundled-skills-docs.md`, now corrected. No quote failed.
+
+The verifier also tested the sentences around those cards and the document's totals. All totals agree. These statements were wrong or went too far, and were corrected:
+
+- `GOV_034`: round 4 had linked a preview badge to AI mode. The badge belongs to Autopilot.
+- `COST_047`: no native scanner covers inactive users with grants, so the Trust Center reason applies only to `SEC_007` and `SEC_032`. It stays deferred.
+- TF5: Snowflake's skill does check that a failover group is configured.
+- TF1: the skill returns one result per control, not one figure for the account.
+- Catalog sharing covers an organization, not a single account.
+- A caveat about extensions to the password-only deadline had no source and was removed.
+
+The corrected sentences have not been sampled again, so the stamp in `README.md` stays.

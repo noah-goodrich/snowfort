@@ -52,7 +52,7 @@ Score justifications:
 
 ## Verified Quote(s)
 
-**Location reference:** Skill table: quote 1 is the description cell of the `cost-intelligence` row (platform and cost management group); quote 2 the description cell of the `workload-performance-analysis` row (compute or warehouse group); quote 3 the description cell of the `data-quality` row (data quality and observability group).
+**Location reference:** Opening description under each skill's own heading: quote 1 under `cost-intelligence`, quote 2 under `workload-performance-analysis`, quote 3 under `data-quality`.
 
 > Analyze Snowflake costs end-to-end: credits, budgets, warehouse costs, serverless services
 
