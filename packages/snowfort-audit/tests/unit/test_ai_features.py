@@ -26,8 +26,8 @@ class TestAIFeatures:
         assert "This account has significant cost saving opportunities" in summary
         args, _ = mock_cursor.execute.call_args
         query, params = args[0], args[1]
-        assert "SNOWFLAKE.CORTEX.COMPLETE(%s, %s)" in query
-        assert params[0] == "mistral-large"
+        assert "AI_COMPLETE(%s, %s)" in query
+        assert params[0] == "mistral-large3"
         prompt = params[1]
         assert "Isolation Pivot" in prompt
         assert "Oversized" in prompt

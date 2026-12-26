@@ -73,7 +73,7 @@ def test_cortex_synthesizer_uses_bind_parameters():
     args, _ = cur.execute.call_args
     sql = args[0]
     params = args[1]
-    assert sql == "SELECT SNOWFLAKE.CORTEX.COMPLETE(%s, %s)"
+    assert sql == "SELECT AI_COMPLETE(%s, %s)"
     assert isinstance(params, tuple)
     assert len(params) == 2
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from snowfort_audit.domain.results import AuditResult, CortexSummary
 from snowfort_audit.domain.rule_definitions import Severity, Violation
 from snowfort_audit.infrastructure.cortex_synthesizer import (
@@ -111,12 +113,15 @@ class TestCortexSynthesizerStructured:
         s = syn.summarize_structured([_make_violation()])
         assert "unavailable" in s.tl_dr
 
-    def test_empty_result_returns_fallback(self):
+    @pytest.mark.parametrize("rows", [[], [(None,)], [("",)]])
+    def test_empty_result_reports_unavailable_model(self, rows):
+        """AI_COMPLETE returns NULL for a failed record instead of raising."""
         cursor = MagicMock()
-        cursor.fetchall.return_value = []
-        syn = CortexSynthesizer(cursor)
+        cursor.fetchall.return_value = rows
+        syn = CortexSynthesizer(cursor, model="some-model")
         s = syn.summarize_structured([_make_violation()])
-        assert "no result" in s.tl_dr.lower()
+        assert "unavailable" in s.tl_dr
+        assert "some-model" in s.tl_dr
 
 
 # ---------------------------------------------------------------------------

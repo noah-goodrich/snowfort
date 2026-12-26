@@ -115,7 +115,7 @@ class CortexSynthesizer(AISynthesizerProtocol):
     the environment to hard-disable the synthesizer regardless of CLI flags.
     """
 
-    def __init__(self, cursor: Any, model: str = "mistral-large"):
+    def __init__(self, cursor: Any, model: str = "mistral-large3"):
         self.cursor = cursor
         self.model = model
 
@@ -137,7 +137,7 @@ class CortexSynthesizer(AISynthesizerProtocol):
         )
 
         try:
-            self.cursor.execute("SELECT SNOWFLAKE.CORTEX.COMPLETE(%s, %s)", (self.model, prompt))
+            self.cursor.execute("SELECT AI_COMPLETE(%s, %s)", (self.model, prompt))
             result = self.cursor.fetchall()
             if result and result[0][0]:
                 return _parse_structured_response(str(result[0][0]))
@@ -145,4 +145,7 @@ class CortexSynthesizer(AISynthesizerProtocol):
             logger.error("Cortex summary failed: %s", e)
             return CortexSummary(tl_dr=f"Cortex summary unavailable: {e}")
 
-        return CortexSummary(tl_dr="Cortex returned no result.")
+        return CortexSummary(
+            tl_dr=f"Cortex summary unavailable: {self.model} returned no result. "
+            "Check that the model is available in your account and region."
+        )

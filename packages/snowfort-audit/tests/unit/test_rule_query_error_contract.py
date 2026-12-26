@@ -70,7 +70,6 @@ _UNWRAPPED = {"COST_004", "SEC_004", "SEC_005", "SEC_017"}
 # These report the missing view itself as a finding when it is not accessible.
 _FLAG_MISSING = {
     "GOV_003": "Snowflake Budgets feature not found or not accessible.",
-    "COST_020": "CORTEX_AISQL_USAGE_HISTORY view is not accessible",
     "COST_022": "No Cortex Code CLI usage detected in the last 30 days",
 }
 
