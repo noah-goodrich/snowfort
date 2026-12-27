@@ -416,6 +416,25 @@ def test_snowflake_gateway_connect_with_dict():
         assert g._connection is mock_conn
 
 
+def test_snowflake_gateway_passes_key_file_under_the_name_the_connector_accepts():
+    """The connector ignores ``private_key_path``, so key-pair sign-in needs ``private_key_file``."""
+    from snowfort_audit._vendor.connection_models import AuthCredentials, ConnectionOptions
+    from snowfort_audit._vendor.snowflake_gateway import SnowflakeGateway
+
+    options = ConnectionOptions(
+        account="a",
+        user="u",
+        role="r",
+        authenticator="snowflake_jwt",
+        auth=AuthCredentials(private_key_path="/k.p8"),
+    )
+    with patch("snowfort_audit._vendor.snowflake_gateway.connect") as mock_connect:
+        SnowflakeGateway(options).connect()
+    params = mock_connect.call_args.kwargs
+    assert params["private_key_file"] == "/k.p8"
+    assert "private_key_path" not in params
+
+
 def test_snowflake_gateway_get_cursor():
     from snowfort_audit._vendor.snowflake_gateway import SnowflakeGateway
 

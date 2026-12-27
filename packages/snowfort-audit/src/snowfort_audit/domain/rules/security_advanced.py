@@ -287,7 +287,7 @@ class ProgrammaticAccessTokenCheck(Rule):
             "Programmatic Access Token Governance",
             Severity.HIGH,
             rationale="Programmatic Access Tokens (PATs) without expiration or with very long lifetimes create persistent credential risk. A compromised long-lived token grants indefinite access.",
-            remediation="Set token expiry ≤ 90 days: ALTER USER <user> SET RSA_PUBLIC_KEY_2 = ... or rotate via the PAT management API. Drop tokens without expiry: DROP PROGRAMMATIC ACCESS TOKEN <name>.",
+            remediation="Create a replacement that expires within 90 days: ALTER USER <user> ADD PROGRAMMATIC ACCESS TOKEN <new_name> DAYS_TO_EXPIRY = 90. Then remove the old one: ALTER USER <user> REMOVE PROGRAMMATIC ACCESS TOKEN <name>.",
             telemetry=telemetry,
         )
 
@@ -301,11 +301,11 @@ class ProgrammaticAccessTokenCheck(Rule):
     ) -> list[Violation]:
         try:
             cursor.execute(  # nosec B608 -- _PAT_MAX_EXPIRY_DAYS is an internal int constant, not user input
-                "SELECT TOKEN_NAME, USER_NAME, EXPIRES_AT"  # nosec B608
-                " FROM SNOWFLAKE.ACCOUNT_USAGE.PROGRAMMATIC_ACCESS_TOKENS"
-                " WHERE DELETED_ON IS NULL"
-                "  AND (EXPIRES_AT IS NULL"
-                f"   OR DATEDIFF('day', CURRENT_TIMESTAMP(), EXPIRES_AT) > {_PAT_MAX_EXPIRY_DAYS})"
+                "SELECT NAME, USER_NAME, EXPIRATION_DATE"  # nosec B608
+                " FROM SNOWFLAKE.ACCOUNT_USAGE.CREDENTIALS"
+                " WHERE TYPE = 'PAT'"
+                "  AND (EXPIRATION_DATE IS NULL"
+                f"   OR DATEDIFF('day', CURRENT_TIMESTAMP(), EXPIRATION_DATE) > {_PAT_MAX_EXPIRY_DAYS})"
             )
             violations: list[Violation] = []
             for row in cursor.fetchall():
