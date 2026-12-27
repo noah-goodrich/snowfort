@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -20,6 +21,8 @@ _FQDN_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b[A-Z][A-Z0-9_]*\.[A-Z][A-Z0-9_]*\.[A-Z][A-Z0-9_]*\b"),  # DB.SCHEMA.TABLE
     re.compile(r"\b[A-Z][A-Z0-9_]*\.[A-Z][A-Z0-9_]*\b"),  # DB.SCHEMA
 )
+
+_CODE_FENCE = re.compile(r"\A```\w*\s*|\s*```\Z")
 
 _STRUCTURED_PROMPT = (
     "Act as a Principal Snowflake Architect. Analyze the following audit findings "
@@ -76,6 +79,21 @@ def _parse_structured_response(text: str) -> CortexSummary:
         tl_dr = text.strip()
 
     return CortexSummary(tl_dr=tl_dr, top_risks=top_risks, quick_wins=quick_wins)
+
+
+def _response_text(raw: object) -> str:
+    """Return the model's plain text from an ``AI_COMPLETE`` result.
+
+    The result can arrive JSON-encoded (quoted, with line breaks as ``\\n``), and some models
+    wrap the answer in a code fence. The parser needs real line breaks and no fence.
+    """
+    text = str(raw or "").strip()
+    if text.startswith('"'):
+        try:
+            text = str(json.loads(text)).strip()
+        except ValueError:
+            logger.debug("Cortex response starts with a quote but is not JSON; using it as is")
+    return _CODE_FENCE.sub("", text).strip()
 
 
 def _redact_message(message: str) -> str:
@@ -139,8 +157,9 @@ class CortexSynthesizer(AISynthesizerProtocol):
         try:
             self.cursor.execute("SELECT AI_COMPLETE(%s, %s)", (self.model, prompt))
             result = self.cursor.fetchall()
-            if result and result[0][0]:
-                return _parse_structured_response(str(result[0][0]))
+            text = _response_text(result[0][0]) if result else ""
+            if text:
+                return _parse_structured_response(text)
         except (SnowflakeConnectorError, RuntimeError) as e:
             logger.error("Cortex summary failed: %s", e)
             return CortexSummary(tl_dr=f"Cortex summary unavailable: {e}")
