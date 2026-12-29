@@ -13,6 +13,8 @@ Rule count: **163** (down from 164 in v1.1.0).
 - `--cortex` summary: call `AI_COMPLETE` instead of the legacy `SNOWFLAKE.CORTEX.COMPLETE`, which Snowflake deprecates by the end of 2026, and default to `mistral-large3`. The old default, `mistral-large`, reached end of life in July 2026.
 - `--cortex` summary: name the model and say the summary is unavailable when Cortex returns no result. `AI_COMPLETE` returns NULL for a failed call instead of raising an error.
 - `--cortex` summary: decode the `AI_COMPLETE` result and drop any code fence before parsing it. The text arrives JSON-encoded, so the summary printed literal `\n` and the top risks and quick wins were not split out.
+- Key-pair sign-in: pass the key as `private_key_file`, the name the Snowflake connector reads. It was passed under a name the connector ignores, so every key-pair login failed. Requires `snowflake-connector-python` 3.6.0 or later.
+- SEC_018: read programmatic access tokens from `ACCOUNT_USAGE.CREDENTIALS`. The rule queried a view that does not exist and passed silently.
 
 ### Removed
 

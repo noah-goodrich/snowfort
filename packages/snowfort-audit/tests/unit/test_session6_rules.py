@@ -66,6 +66,14 @@ class TestProgrammaticAccessTokenCheck:
         assert len(violations) == 1
         assert "90 days" in violations[0].message
 
+    def test_reads_only_pats_from_the_credentials_view(self):
+        cur = _cursor([])
+        self.rule.check_online(cur)
+        sql = cur.execute.call_args[0][0]
+        assert "SNOWFLAKE.ACCOUNT_USAGE.CREDENTIALS" in sql
+        assert "TYPE = 'PAT'" in sql
+        assert "PROGRAMMATIC_ACCESS_TOKENS" not in sql
+
     def test_error_returns_empty(self):
         with pytest.raises(RuleExecutionError):
             self.rule.check_online(_cursor_raising(RuntimeError("boom")))
