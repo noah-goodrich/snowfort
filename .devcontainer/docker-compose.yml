@@ -8,27 +8,29 @@ services:
     volumes:
       # --- project files ---
       - ..:/development:cached
+      - ..:${HOME}/dev/snowfort:cached
+      - ${XDG_STATE_HOME:-${HOME}/.local/state}/borg/worktrees/snowfort:${XDG_STATE_HOME:-${HOME}/.local/state}/borg/worktrees/snowfort
+      - ${HOME}/.config/dotfiles/git/hooks:/home/dev/.config/dotfiles/git/hooks:ro
 
       # ---------------------------------------------------------------
       # STANDARD DOTFILES BLOCK — copy this verbatim to new projects.
       # Brings your shell, editor, and git config into the container
       # so the environment feels identical to your host.
       # ---------------------------------------------------------------
-      - ~/.config/dotfiles/zsh:/home/dev/.config/dotfiles/zsh:cached  # zsh config + secrets.zsh
-      - ~/.config/dotfiles/claude:/home/dev/.config/dotfiles/claude:cached  # claude config
-      - ~/.config/zsh:/home/dev/.config/zsh:cached                # zsh plugins (p10k, autosuggestions, syntax-highlight)
-      - ~/.config/nvim:/home/dev/.config/nvim:cached              # neovim config
+      - ~/.config/dotfiles/zsh:/home/dev/.config/dotfiles/zsh:ro      # zsh config + secrets.zsh
+      - ~/.config/dotfiles/claude:/home/dev/.config/dotfiles/claude:ro      # claude config
+      - ~/.config/zsh:/home/dev/.config/zsh:ro                    # zsh plugins (p10k, autosuggestions, syntax-highlight)
+      - ~/.config/nvim:/home/dev/.config/nvim:ro                  # neovim config
       # Selective ~/.ssh mounts — see dotfiles/devcontainer/docker-compose.base.yml
       # for why we don't bind-mount ~/.ssh or ~/.ssh/agent as directories.
       - ~/.ssh/config:/home/dev/.ssh/config:ro                     # SSH client config
       - ~/.ssh/known_hosts:/home/dev/.ssh/known_hosts:ro           # host fingerprints
-      - ~/.gitconfig:/home/dev/.gitconfig:cached                  # git identity & config
-      - /run/host-services/ssh-auth.sock:/run/host-services/ssh-auth.sock  # SSH agent forwarding (Docker Desktop)
+      - ~/.gitconfig:/home/dev/.gitconfig:ro                      # git identity & config
       - ~/.config/borg:/home/dev/.config/borg:cached                  # Borg registry (for hooks)
       - ~/.config/dotfiles/claude/plugins:/home/dev/.config/dotfiles/claude/plugins:cached  # Plugin marketplace source
-      # host home read-only — postStartCommand copies .claude.json fresh each start
+      # staging dir (only ~/.claude.json, filled by drone up) — postStartCommand copies it fresh each start
       # (avoids stale inode from Claude Code's atomic file replacement)
-      - ~/:/host-home:ro
+      - ${BORG_STAGE_DIR:-${HOME}/.local/state/borg/stage/_unset}:/run/borg-stage:ro
       - ~/.snowflake:/home/dev/.snowflake:cached                      # Cortex CLI auth (connections.toml + PAT)
       - ~/.config/gh:/home/dev/.config/gh:ro                          # gh CLI auth
       # ---------------------------------------------------------------
@@ -36,7 +38,6 @@ services:
     env_file:
       - .secrets.env
     environment:
-      SSH_AUTH_SOCK: /run/host-services/ssh-auth.sock
       GH_TOKEN: ${GH_TOKEN:-}
     command: sleep infinity
     networks:
