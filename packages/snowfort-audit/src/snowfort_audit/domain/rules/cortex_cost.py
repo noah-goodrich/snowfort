@@ -1,6 +1,6 @@
 """Cortex cost governance rule pack — COST_016 through COST_033.
 
-D1 Cortex AI Functions:  COST_016–COST_020 (5 rules)
+D1 Cortex AI Functions:  COST_016–COST_019 (4 rules)
 D2 Cortex Code CLI:      COST_021–COST_023 (3 rules)
 D3 Cortex Agents:        COST_024–COST_026 (3 rules)
 D4 Snowflake Intelligence: COST_027–COST_028 (2 rules)
@@ -186,7 +186,7 @@ class _CortexRule(Rule):
 
 
 # ===========================================================================
-# D1 — Cortex AI Functions (COST_016–COST_020)
+# D1 — Cortex AI Functions (COST_016–COST_019)
 # ===========================================================================
 
 
@@ -463,64 +463,6 @@ class CortexAIFunctionPerUserSpendCheck(_CortexRule):
                     )
                 )
         return violations
-
-
-class CortexAISQLAdoptionCheck(_CortexRule):
-    """COST_020: Verify AI SQL adoption via CORTEX_AISQL_USAGE_HISTORY availability.
-
-    Flags accounts where the AI SQL usage view is unavailable, indicating the
-    account may be using the pre-GA deprecated code path.
-    """
-
-    VIEW = "CORTEX_AISQL_USAGE_HISTORY"
-    _view_available: bool = True
-
-    def __init__(self, telemetry: TelemetryPort | None = None):
-        super().__init__(
-            "COST_020",
-            "Cortex AI SQL Adoption",
-            Severity.LOW,
-            rationale=(
-                "CORTEX_AISQL_USAGE_HISTORY tracks usage of the GA AI/SQL functions. "
-                "Absence suggests the account may still use a pre-GA code path without "
-                "current cost governance visibility."
-            ),
-            remediation=(
-                "Migrate to the GA Cortex AI SQL functions (CORTEX.COMPLETE, etc.). "
-                "Ensure CORTEX_AISQL_USAGE_HISTORY is accessible to your AUDITOR role."
-            ),
-            remediation_key="MIGRATE_CORTEX_AI_SQL",
-            telemetry=telemetry,
-        )
-
-    def check_online(
-        self,
-        cursor: SnowflakeCursorProtocol,
-        _resource_name: str | None = None,
-        *,
-        scan_context: ScanContext | None = None,
-        **_kw,
-    ) -> list[Violation]:
-        if scan_context is None:
-            return []
-        try:
-            scan_context.get_or_fetch(
-                self.VIEW,
-                CORTEX_WINDOW_DAYS,
-                _cortex_fetcher(cursor, self.VIEW, self.TIME_COL),
-            )
-            return []  # view exists → GA path is accessible
-        except Exception as exc:
-            if is_allowlisted_sf_error(exc):
-                return [
-                    self.violation(
-                        "Account",
-                        "CORTEX_AISQL_USAGE_HISTORY view is not accessible. "
-                        "This may indicate use of a pre-GA Cortex AI SQL code path "
-                        "without current cost governance visibility.",
-                    )
-                ]
-            raise RuleExecutionError(self.id, str(exc), cause=exc) from exc
 
 
 # ===========================================================================
@@ -1792,7 +1734,6 @@ def get_cortex_rules(
         CortexAIFunctionModelAllowlistCheck(conventions=conventions, telemetry=telemetry),
         CortexAIFunctionQueryTagCoverageCheck(telemetry=telemetry),
         CortexAIFunctionPerUserSpendCheck(telemetry=telemetry),
-        CortexAISQLAdoptionCheck(telemetry=telemetry),
         # D2 — Cortex Code CLI
         CortexCodeCLIPerUserLimitCheck(telemetry=telemetry),
         CortexCodeCLIZombieUsageCheck(telemetry=telemetry),

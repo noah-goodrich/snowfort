@@ -44,7 +44,6 @@ COST_016: []
 COST_017: []
 COST_018: []
 COST_019: []
-COST_020: []
 COST_021: []
 COST_022:
 - message: No Cortex Code CLI usage detected in the last 30 days. Review whether any
