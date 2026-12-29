@@ -254,7 +254,7 @@ class ExcessiveTimeTravelRetentionCheck(Rule):
         query = f"""
         WITH recent_queries AS (
             SELECT
-                COALESCE(oa.OBJECT_NAME, '') AS table_qn,
+                COALESCE(oa.value:objectName::STRING, '') AS table_qn,
                 COUNT(*) AS q_count
             FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY h,
                  LATERAL FLATTEN(input => h.BASE_OBJECTS_ACCESSED) oa
@@ -271,7 +271,9 @@ class ExcessiveTimeTravelRetentionCheck(Rule):
           ON t.TABLE_CATALOG = sm.TABLE_CATALOG
          AND t.TABLE_SCHEMA = sm.TABLE_SCHEMA
          AND t.TABLE_NAME = sm.TABLE_NAME
-        LEFT JOIN recent_queries rq ON rq.table_qn = qn
+         AND t.DELETED IS NULL
+        LEFT JOIN recent_queries rq
+          ON rq.table_qn = sm.TABLE_CATALOG || '.' || sm.TABLE_SCHEMA || '.' || sm.TABLE_NAME
         WHERE sm.TABLE_DROPPED IS NULL
           AND sm.ACTIVE_BYTES >= {thresholds.excessive_retention_min_bytes}
           AND t.RETENTION_TIME > {thresholds.excessive_retention_min_days}
@@ -639,7 +641,7 @@ class ConsolidationCandidatesCheck(Rule):
 class SavingsProjectionCheck(Rule):
     """COST_035: Dollar-denominated annual savings from downsizing underutilized warehouses.
 
-    Queries WAREHOUSE_METERING_HISTORY for actual credit consumption and WAREHOUSE_LOAD_HISTORY
+    Queries WAREHOUSE_METERING_HISTORY for actual credit consumption (size from QUERY_HISTORY) and WAREHOUSE_LOAD_HISTORY
     for P50 utilization. For each underutilized warehouse, projects the annual savings from
     downsizing one tier using published Snowflake credit-per-hour rates.
     """
@@ -675,11 +677,19 @@ class SavingsProjectionCheck(Rule):
         WITH metering AS (
             SELECT
                 WAREHOUSE_NAME,
-                WAREHOUSE_SIZE,
                 SUM(CREDITS_USED) AS total_credits
             FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY
             WHERE START_TIME >= DATEADD('DAY', -{thresholds.lookback_days}, CURRENT_TIMESTAMP())
-            GROUP BY 1, 2
+            GROUP BY 1
+        ),
+        sizes AS (
+            SELECT
+                WAREHOUSE_NAME,
+                MAX_BY(WAREHOUSE_SIZE, START_TIME) AS WAREHOUSE_SIZE
+            FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+            WHERE START_TIME >= DATEADD('DAY', -{thresholds.lookback_days}, CURRENT_TIMESTAMP())
+              AND WAREHOUSE_SIZE IS NOT NULL
+            GROUP BY 1
         ),
         utilization AS (
             SELECT
@@ -698,13 +708,14 @@ class SavingsProjectionCheck(Rule):
         )
         SELECT
             m.WAREHOUSE_NAME,
-            m.WAREHOUSE_SIZE,
+            s.WAREHOUSE_SIZE,
             m.total_credits,
             u.p50_running
         FROM metering m
+        JOIN sizes s ON s.WAREHOUSE_NAME = m.WAREHOUSE_NAME
         LEFT JOIN utilization u ON u.WAREHOUSE_NAME = m.WAREHOUSE_NAME
         WHERE COALESCE(u.p50_running, 0) < {thresholds.utilization_underused_p50}
-          AND m.WAREHOUSE_SIZE != 'X-SMALL'
+          AND UPPER(s.WAREHOUSE_SIZE) != 'X-SMALL'
         """
         try:
             cursor.execute(query)
@@ -744,8 +755,8 @@ class SavingsProjectionCheck(Rule):
 class CloneSprawlCheck(Rule):
     """COST_038: Detect schemas with excessive or stale clones.
 
-    Queries TABLE_STORAGE_METRICS for tables with a non-NULL CLONE_GROUP_ID,
-    groups by schema, and flags schemas with more than ``clone_max_per_schema``
+    Queries TABLE_STORAGE_METRICS for clones (CLONE_GROUP_ID differs from ID; the two
+    match when a table is not a clone), groups by schema, and flags schemas with more than ``clone_max_per_schema``
     active clones or clones older than ``clone_stale_days``.
     """
 
@@ -783,9 +794,9 @@ class CloneSprawlCheck(Rule):
             TABLE_CATALOG,
             TABLE_SCHEMA,
             COUNT(DISTINCT TABLE_NAME) AS clone_count,
-            DATEDIFF('DAY', MIN(CREATED), CURRENT_TIMESTAMP()) AS oldest_clone_age_days
+            DATEDIFF('DAY', MIN(TABLE_CREATED), CURRENT_TIMESTAMP()) AS oldest_clone_age_days
         FROM SNOWFLAKE.ACCOUNT_USAGE.TABLE_STORAGE_METRICS
-        WHERE CLONE_GROUP_ID IS NOT NULL
+        WHERE CLONE_GROUP_ID != ID
           AND TABLE_DROPPED IS NULL
         """
             + SQL_EXCLUDE_SYSTEM_AND_SNOWFORT
@@ -858,7 +869,7 @@ class ColdStorageMigrationCheck(Rule):
             f"""
         WITH recent_queries AS (
             SELECT
-                COALESCE(oa.OBJECT_NAME, '') AS table_qn,
+                COALESCE(oa.value:objectName::STRING, '') AS table_qn,
                 COUNT(*) AS q_count
             FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY h,
                  LATERAL FLATTEN(input => h.BASE_OBJECTS_ACCESSED) oa
@@ -875,13 +886,14 @@ class ColdStorageMigrationCheck(Rule):
           ON t.TABLE_CATALOG = sm.TABLE_CATALOG
          AND t.TABLE_SCHEMA = sm.TABLE_SCHEMA
          AND t.TABLE_NAME = sm.TABLE_NAME
+         AND t.DELETED IS NULL
         LEFT JOIN recent_queries rq
           ON rq.table_qn = sm.TABLE_CATALOG || '.' || sm.TABLE_SCHEMA || '.' || sm.TABLE_NAME
         WHERE sm.TABLE_DROPPED IS NULL
           AND sm.ACTIVE_BYTES >= {thresholds.cold_table_min_bytes}
           AND (t.CLUSTERING_KEY IS NULL OR t.CLUSTERING_KEY = '')
         """
-            + SQL_EXCLUDE_SYSTEM_AND_SNOWFORT
+            + SQL_EXCLUDE_SYSTEM_AND_SNOWFORT.replace("TABLE_CATALOG", "sm.TABLE_CATALOG")
             + """
         ORDER BY sm.ACTIVE_BYTES DESC
         LIMIT 50
@@ -956,7 +968,7 @@ class StaleTableStorageImpactCheck(Rule):
             """
         WITH last_access AS (
             SELECT
-                oa.OBJECT_NAME AS table_qn,
+                oa.value:objectName::STRING AS table_qn,
                 MAX(h.QUERY_START_TIME) AS last_seen
             FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY h,
                  LATERAL FLATTEN(input => h.BASE_OBJECTS_ACCESSED) oa
@@ -967,21 +979,16 @@ class StaleTableStorageImpactCheck(Rule):
             sm.TABLE_CATALOG || '.' || sm.TABLE_SCHEMA || '.' || sm.TABLE_NAME AS qn,
             sm.ACTIVE_BYTES,
             DATEDIFF('DAY',
-                COALESCE(la.last_seen, DATEADD('DAY', -90, CURRENT_TIMESTAMP())),
+                COALESCE(la.last_seen, GREATEST(sm.TABLE_CREATED, DATEADD('DAY', -90, CURRENT_TIMESTAMP()))),
                 CURRENT_TIMESTAMP()
             ) AS days_idle,
-            sm.ACTIVE_BYTES *
-                DATEDIFF('DAY',
-                    COALESCE(la.last_seen, DATEADD('DAY', -90, CURRENT_TIMESTAMP())),
-                    CURRENT_TIMESTAMP()
-                ) AS impact_score
+            sm.ACTIVE_BYTES * days_idle AS impact_score
         FROM SNOWFLAKE.ACCOUNT_USAGE.TABLE_STORAGE_METRICS sm
         LEFT JOIN last_access la
           ON la.table_qn = sm.TABLE_CATALOG || '.' || sm.TABLE_SCHEMA || '.' || sm.TABLE_NAME
         WHERE sm.TABLE_DROPPED IS NULL
           AND sm.ACTIVE_BYTES > 0
-          AND (la.last_seen IS NULL
-               OR la.last_seen < DATEADD('DAY', -30, CURRENT_TIMESTAMP()))
+          AND COALESCE(la.last_seen, sm.TABLE_CREATED) < DATEADD('DAY', -30, CURRENT_TIMESTAMP())
         """
             + SQL_EXCLUDE_SYSTEM_AND_SNOWFORT
             + """

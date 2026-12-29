@@ -192,7 +192,6 @@ ACCOUNT_USAGE_SCHEMA: dict[str, frozenset[str]] = {
             "TABLE_CATALOG",
             "CLONE_GROUP_ID",
             "IS_TRANSIENT",
-            "IS_CLONE",
             "ACTIVE_BYTES",
             "TIME_TRAVEL_BYTES",
             "FAILSAFE_BYTES",
@@ -283,6 +282,98 @@ ACCOUNT_USAGE_SCHEMA: dict[str, frozenset[str]] = {
             "QUERY_HASH_VERSION",
         }
     ),
+    # Verified live (INFORMATION_SCHEMA.COLUMNS) and from:
+    # https://docs.snowflake.com/en/sql-reference/account-usage/cortex_code_cli_usage_history
+    "CORTEX_CODE_CLI_USAGE_HISTORY": frozenset(
+        {
+            "USER_ID",
+            "USER_NAME",
+            "USER_TAGS",
+            "REQUEST_ID",
+            "PARENT_REQUEST_ID",
+            "USAGE_TIME",
+            "TOKEN_CREDITS",
+            "TOKENS",
+            "TOKENS_GRANULAR",
+            "CREDITS_GRANULAR",
+            "METADATA",
+            "THREAD_ID",
+            "PREMIUM_TOKENS_GRANULAR",
+            "PREMIUM_CREDITS_GRANULAR",
+        }
+    ),
+    # Verified live and from: https://docs.snowflake.com/en/sql-reference/account-usage/access_history
+    "ACCESS_HISTORY": frozenset(
+        {
+            "QUERY_ID",
+            "QUERY_START_TIME",
+            "USER_NAME",
+            "DIRECT_OBJECTS_ACCESSED",
+            "BASE_OBJECTS_ACCESSED",
+            "OBJECTS_MODIFIED",
+            "OBJECT_MODIFIED_BY_DDL",
+            "POLICIES_REFERENCED",
+            "PARENT_QUERY_ID",
+            "ROOT_QUERY_ID",
+        }
+    ),
+    # Verified live and from: https://docs.snowflake.com/en/sql-reference/account-usage/login_history
+    "LOGIN_HISTORY": frozenset(
+        {
+            "EVENT_ID",
+            "EVENT_TIMESTAMP",
+            "EVENT_TYPE",
+            "USER_NAME",
+            "CLIENT_IP",
+            "REPORTED_CLIENT_TYPE",
+            "REPORTED_CLIENT_VERSION",
+            "FIRST_AUTHENTICATION_FACTOR",
+            "SECOND_AUTHENTICATION_FACTOR",
+            "IS_SUCCESS",
+            "ERROR_CODE",
+            "ERROR_MESSAGE",
+            "RELATED_EVENT_ID",
+            "CONNECTION",
+            "CLIENT_PRIVATE_LINK_ID",
+        }
+    ),
+    # Verified live and from: https://docs.snowflake.com/en/sql-reference/account-usage/policy_references
+    # No DELETED column: use POLICY_STATUS = 'ACTIVE'.
+    "POLICY_REFERENCES": frozenset(
+        {
+            "POLICY_DB",
+            "POLICY_SCHEMA",
+            "POLICY_ID",
+            "POLICY_NAME",
+            "POLICY_KIND",
+            "REF_DATABASE_NAME",
+            "REF_SCHEMA_NAME",
+            "REF_ENTITY_NAME",
+            "REF_ENTITY_DOMAIN",
+            "REF_COLUMN_NAME",
+            "REF_ARG_COLUMN_NAMES",
+            "TAG_DATABASE",
+            "TAG_SCHEMA",
+            "TAG_NAME",
+            "POLICY_STATUS",
+            "LAST_UPDATED",
+        }
+    ),
+    # Verified live and from: https://docs.snowflake.com/en/sql-reference/account-usage/columns
+    "COLUMNS": frozenset(
+        {
+            "COLUMN_ID",
+            "COLUMN_NAME",
+            "TABLE_ID",
+            "TABLE_NAME",
+            "TABLE_SCHEMA",
+            "TABLE_CATALOG",
+            "ORDINAL_POSITION",
+            "DATA_TYPE",
+            "COMMENT",
+            "DELETED",
+        }
+    ),
 }
 
 # ---------------------------------------------------------------------------
@@ -316,7 +407,7 @@ TRUST_CENTER_SCHEMA: dict[str, frozenset[str]] = {
 # CORTEX_SEARCH_DAILY_USAGE_HISTORY uses USAGE_DATE instead.
 CORTEX_USAGE_VIEWS: dict[str, str] = {
     "CORTEX_AI_FUNCTIONS_USAGE_HISTORY": "START_TIME",
-    "CORTEX_CODE_CLI_USAGE_HISTORY": "START_TIME",
+    "CORTEX_CODE_CLI_USAGE_HISTORY": "USAGE_TIME",
     "CORTEX_AGENT_USAGE_HISTORY": "START_TIME",
     "SNOWFLAKE_INTELLIGENCE_USAGE_HISTORY": "START_TIME",
     "CORTEX_ANALYST_USAGE_HISTORY": "START_TIME",
@@ -336,7 +427,7 @@ DEPRECATED_COLUMNS: dict[str, frozenset[str]] = {
     "WAREHOUSE_EVENTS_HISTORY": frozenset({"START_TIME"}),
     # _CortexRule base: used USAGE_TIME instead of START_TIME for most Cortex views
     "CORTEX_AI_FUNCTIONS_USAGE_HISTORY": frozenset({"USAGE_TIME"}),
-    "CORTEX_CODE_CLI_USAGE_HISTORY": frozenset({"USAGE_TIME"}),
+    "CORTEX_CODE_CLI_USAGE_HISTORY": frozenset({"START_TIME"}),
     "CORTEX_AGENT_USAGE_HISTORY": frozenset({"USAGE_TIME"}),
     "SNOWFLAKE_INTELLIGENCE_USAGE_HISTORY": frozenset({"USAGE_TIME"}),
     "CORTEX_ANALYST_USAGE_HISTORY": frozenset({"USAGE_TIME"}),
@@ -347,4 +438,10 @@ DEPRECATED_COLUMNS: dict[str, frozenset[str]] = {
     "TRUST_CENTER.FINDINGS": frozenset({"STATUS"}),
     # OutboundShareRiskCheck: used SHARE_NAME (column is NAME) and DELETED (column is DELETED_ON)
     "SHARES": frozenset({"SHARE_NAME", "DELETED"}),
+    # COST_038: column is TABLE_CREATED (COST_035 size handling is covered by its own test)
+    "TABLE_STORAGE_METRICS": frozenset({"CREATED"}),
+    # SEC_033: no CONNECTION_TYPE; private link shows as CLIENT_PRIVATE_LINK_ID
+    "LOGIN_HISTORY": frozenset({"CONNECTION_TYPE"}),
+    # GOV_030/032: no DELETED column; use POLICY_STATUS
+    "POLICY_REFERENCES": frozenset({"DELETED"}),
 }

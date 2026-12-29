@@ -130,7 +130,7 @@ def _policy_refs_fetcher(cursor: "SnowflakeCursorProtocol"):
             "SELECT REF_DATABASE_NAME, REF_SCHEMA_NAME, REF_ENTITY_NAME,"
             " REF_COLUMN_NAME, POLICY_KIND"
             " FROM SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES"
-            " WHERE DELETED IS NULL"
+            " WHERE POLICY_STATUS = 'ACTIVE'"
         )
         return tuple(cursor.fetchall())
 

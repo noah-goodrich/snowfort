@@ -13,6 +13,13 @@ Rule count: **163** (down from 164 in v1.1.0).
 - `--cortex` summary: call `AI_COMPLETE` instead of the legacy `SNOWFLAKE.CORTEX.COMPLETE`, which Snowflake deprecates by the end of 2026, and default to `mistral-large3`. The old default, `mistral-large`, reached end of life in July 2026.
 - `--cortex` summary: name the model and say the summary is unavailable when Cortex returns no result. `AI_COMPLETE` returns NULL for a failed call instead of raising an error.
 - `--cortex` summary: decode the `AI_COMPLETE` result and drop any code fence before parsing it. The text arrives JSON-encoded, so the summary printed literal `\n` and the top risks and quick wins were not split out.
+- COST_021, COST_022, COST_023 (Cortex Code CLI): read `USAGE_TIME`, `USER_NAME` and `TOKEN_CREDITS` from `CORTEX_CODE_CLI_USAGE_HISTORY` instead of `START_TIME` and `SELECT *`, which errored on every account. COST_021 now sums credits per user per day and compares them with the `CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER` account parameter (the view has no limit column); it reports nothing when no limit is set.
+- COST_035: take the warehouse size from `QUERY_HISTORY.WAREHOUSE_SIZE` (latest seen in the window), because `WAREHOUSE_METERING_HISTORY` has no size column.
+- COST_037, COST_039, COST_040: read the table name from the flattened `ACCESS_HISTORY.BASE_OBJECTS_ACCESSED` value (`objectName`) instead of a non-existent `OBJECT_NAME` column. COST_037 no longer joins on a select alias, COST_039 qualifies the system-database filter that was ambiguous across the join, and both skip dropped rows in `TABLES`.
+- COST_038: use `TABLE_STORAGE_METRICS.TABLE_CREATED` instead of `CREATED`, and count only real clones. `CLONE_GROUP_ID` is set on every table and equals `ID` when the table is not a clone.
+- COST_040: a table with no recorded reads is aged from its creation date instead of always counting as 90 days idle.
+- GOV_030, GOV_032: filter `POLICY_REFERENCES` on `POLICY_STATUS = 'ACTIVE'` instead of a non-existent `DELETED` column.
+- SEC_033: count private-link logins with `LOGIN_HISTORY.CLIENT_PRIVATE_LINK_ID IS NOT NULL` instead of a non-existent `CONNECTION_TYPE` column.
 - Key-pair sign-in: pass the key as `private_key_file`, the name the Snowflake connector reads. It was passed under a name the connector ignores, so every key-pair login failed. Requires `snowflake-connector-python` 3.6.0 or later.
 - SEC_018: read programmatic access tokens from `ACCOUNT_USAGE.CREDENTIALS`. The rule queried a view that does not exist and passed silently.
 

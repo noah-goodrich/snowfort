@@ -265,7 +265,7 @@ class PrivateLinkRatioCheck(Rule):
     ) -> list[Violation]:
         query = (
             "SELECT"
-            "  COUNT_IF(CONNECTION_TYPE = 'PRIVATE_LINK') AS private_count,"
+            "  COUNT_IF(CLIENT_PRIVATE_LINK_ID IS NOT NULL) AS private_count,"
             "  COUNT(*) AS total_count"
             " FROM SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY"
             " WHERE IS_SUCCESS = 'YES'"

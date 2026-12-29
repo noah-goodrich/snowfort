@@ -107,20 +107,30 @@ def _discover_sensitive_columns(cursor: SnowflakeCursorProtocol, view: str) -> t
     return tuple(sorted(cols & _SENSITIVE_CORTEX_PAYLOAD_COLUMNS))
 
 
-def _cortex_fetcher(cursor: SnowflakeCursorProtocol, view: str, time_col: str = "START_TIME"):
+def _cortex_fetcher(
+    cursor: SnowflakeCursorProtocol,
+    view: str,
+    time_col: str = "START_TIME",
+    columns: tuple[str, ...] | None = None,
+):
     """Return a get_or_fetch-compatible fetcher for a CORTEX ACCOUNT_USAGE view.
 
     Fetches up to 50 000 rows within the last CORTEX_WINDOW_DAYS days, with any
     sensitive payload columns (REQUEST_BODY, RESPONSE_BODY, MESSAGES, etc.)
     explicitly excluded at the SQL level so they never traverse the wire or land
-    in the in-process row cache.
+    in the in-process row cache. When ``columns`` is given, only those columns are
+    selected (no ``SELECT *``, so no payload discovery is needed).
     """
 
     def _fetch(v: str, window_days: int) -> tuple[Row, ...]:
-        sensitive = _discover_sensitive_columns(cursor, view)
-        exclude_clause = f" EXCLUDE ({', '.join(sensitive)})" if sensitive else ""
+        if columns:
+            select_list = ", ".join(columns)
+        else:
+            sensitive = _discover_sensitive_columns(cursor, view)
+            exclude_clause = f" EXCLUDE ({', '.join(sensitive)})" if sensitive else ""
+            select_list = f"*{exclude_clause}"
         cursor.execute(  # nosec B608 -- view/time_col are validated internal constants; window_days is an int
-            f"SELECT *{exclude_clause} FROM SNOWFLAKE.ACCOUNT_USAGE.{view}"  # nosec B608
+            f"SELECT {select_list} FROM SNOWFLAKE.ACCOUNT_USAGE.{view}"  # nosec B608
             f" WHERE {time_col} >= DATEADD('day', -{window_days}, CURRENT_TIMESTAMP())"
             " LIMIT 50000"
         )
@@ -144,6 +154,8 @@ class _CortexRule(Rule):
 
     VIEW: str = ""
     TIME_COL: str = "START_TIME"
+    # Explicit column list; None means SELECT * (minus sensitive payload columns).
+    COLUMNS: tuple[str, ...] | None = None
 
     def _get_rows(
         self,
@@ -166,7 +178,7 @@ class _CortexRule(Rule):
             return scan_context.get_or_fetch(
                 self.VIEW,
                 CORTEX_WINDOW_DAYS,
-                _cortex_fetcher(cursor, self.VIEW, self.TIME_COL),
+                _cortex_fetcher(cursor, self.VIEW, self.TIME_COL, self.COLUMNS),
             )
         except Exception as exc:
             if is_allowlisted_sf_error(exc):
@@ -470,10 +482,54 @@ class CortexAIFunctionPerUserSpendCheck(_CortexRule):
 # ===========================================================================
 
 
-class CortexCodeCLIPerUserLimitCheck(_CortexRule):
-    """COST_021: Flag Code CLI users exceeding 80% of their daily credit limit."""
+_CODE_CLI_LIMIT_PARAM = "CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER"
+
+
+class _CortexCodeCLIRule(_CortexRule):
+    """Base for COST_021-023. The view has one row per request; its time column is USAGE_TIME.
+
+    Rows are (USAGE_TIME, USER_NAME, TOKEN_CREDITS).
+    """
 
     VIEW = "CORTEX_CODE_CLI_USAGE_HISTORY"
+    TIME_COL = "USAGE_TIME"
+    COLUMNS = ("USAGE_TIME", "USER_NAME", "TOKEN_CREDITS")
+
+
+def _code_cli_daily_limit(cursor: SnowflakeCursorProtocol) -> float | None:
+    """Return the account's per-user daily Code CLI credit limit, or None when unset/unlimited."""
+    cursor.execute(f"SHOW PARAMETERS LIKE '{_CODE_CLI_LIMIT_PARAM}' IN ACCOUNT")
+    row = cursor.fetchone()
+    try:
+        limit = float(row[1])  # SHOW PARAMETERS columns: key, value, default, level, ...
+    except (TypeError, ValueError, IndexError):
+        return None
+    return limit if limit > 0 else None
+
+
+def _days_near_limit_by_user(rows: tuple[Row, ...], limit: float) -> dict[str, int]:
+    """Count, per user, the days whose summed credits reached 80% of ``limit``.
+
+    Rows are per-request (USAGE_TIME, USER_NAME, TOKEN_CREDITS).
+    """
+    daily: dict[tuple[str, str], float] = {}
+    for row in rows:
+        if len(row) < 3:
+            continue
+        key = (str(row[1]) if row[1] else "UNKNOWN", str(row[0])[:10])
+        try:
+            daily[key] = daily.get(key, 0.0) + float(row[2] or 0)
+        except (TypeError, ValueError):
+            continue
+    near: dict[str, int] = {}
+    for (user, _day), credits in daily.items():
+        if credits / limit >= 0.80:
+            near[user] = near.get(user, 0) + 1
+    return near
+
+
+class CortexCodeCLIPerUserLimitCheck(_CortexCodeCLIRule):
+    """COST_021: Flag Code CLI users exceeding 80% of their daily credit limit."""
 
     def __init__(self, telemetry: TelemetryPort | None = None):
         super().__init__(
@@ -504,20 +560,15 @@ class CortexCodeCLIPerUserLimitCheck(_CortexRule):
         rows = self._get_rows(cursor, scan_context)
         if rows is None or len(rows) == 0:
             return []
-        # Track days near limit per user: user -> count of days > 80% limit
-        # Assume rows have: USAGE_TIME, USER_NAME, DAILY_CREDIT_USAGE, DAILY_CREDIT_LIMIT
-        user_near_limit: dict[str, int] = {}
-        for row in rows:
-            if len(row) < 3:
-                continue
-            user = str(row[1]) if row[1] else "UNKNOWN"
-            try:
-                usage = float(row[2] or 0)
-                limit = float(row[3]) if len(row) > 3 and row[3] else 0.0
-                if limit > 0 and usage / limit >= 0.80:
-                    user_near_limit[user] = user_near_limit.get(user, 0) + 1
-            except (TypeError, ValueError, IndexError):
-                continue
+        try:
+            limit = _code_cli_daily_limit(cursor)
+        except Exception as exc:
+            if is_allowlisted_sf_error(exc):
+                return []
+            raise RuleExecutionError(self.id, str(exc), cause=exc) from exc
+        if limit is None:
+            return []
+        user_near_limit = _days_near_limit_by_user(rows, limit)
         violations = []
         for user, days_count in user_near_limit.items():
             if days_count >= 3:
@@ -530,10 +581,8 @@ class CortexCodeCLIPerUserLimitCheck(_CortexRule):
         return violations
 
 
-class CortexCodeCLIZombieUsageCheck(_CortexRule):
+class CortexCodeCLIZombieUsageCheck(_CortexCodeCLIRule):
     """COST_022: Flag Code CLI users with zero usage for 30+ days who still hold CORTEX_USER role."""
-
-    VIEW = "CORTEX_CODE_CLI_USAGE_HISTORY"
 
     def __init__(self, telemetry: TelemetryPort | None = None):
         super().__init__(
@@ -588,10 +637,9 @@ class CortexCodeCLIZombieUsageCheck(_CortexRule):
         return violations
 
 
-class CortexCodeCLICreditSpikeCheck(_CortexRule):
+class CortexCodeCLICreditSpikeCheck(_CortexCodeCLIRule):
     """COST_023: Flag day-over-day >5x credit spikes in Cortex Code CLI usage."""
 
-    VIEW = "CORTEX_CODE_CLI_USAGE_HISTORY"
     _SPIKE_MULTIPLIER = 5.0
 
     def __init__(self, telemetry: TelemetryPort | None = None):
