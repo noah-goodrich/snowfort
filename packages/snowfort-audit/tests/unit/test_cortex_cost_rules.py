@@ -255,24 +255,44 @@ class TestCortexAIFunctionPerUserSpendCheck:
 # ---------------------------------------------------------------------------
 
 
+def _cursor_with_cli_limit(limit):
+    """Cursor whose SHOW PARAMETERS returns the Code CLI daily limit (key, value, ...)."""
+    c = _cursor_empty()
+    c.fetchone.return_value = None if limit is None else ("CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER", str(limit))
+    return c
+
+
 class TestCortexCodeCLIPerUserLimitCheck:
     def test_none_scan_context_returns_empty(self):
         assert CortexCodeCLIPerUserLimitCheck().check_online(_cursor_empty(), scan_context=None) == []
 
     def test_user_near_limit_3_days_flagged(self):
         rule = CortexCodeCLIPerUserLimitCheck()
-        # usage 9.0 / limit 10.0 = 90% > 80%, 3 days
-        rows = tuple((f"2026-04-0{i}", "NOAH", 9.0, 10.0) for i in range(1, 4))
+        # per-request rows (USAGE_TIME, USER_NAME, TOKEN_CREDITS); 9.0 of a 10.0 limit = 90% > 80%, 3 days
+        rows = tuple((f"2026-04-0{i} 10:00:00", "NOAH", 9.0) for i in range(1, 4))
         ctx = _make_ctx_with_cached(rule.VIEW, rows)
-        result = rule.check_online(_cursor_empty(), scan_context=ctx)
+        result = rule.check_online(_cursor_with_cli_limit(10), scan_context=ctx)
         assert len(result) == 1
         assert "NOAH" in result[0].message
 
+    def test_requests_in_one_day_are_summed(self):
+        rule = CortexCodeCLIPerUserLimitCheck()
+        rows = tuple((f"2026-04-0{d} 1{h}:00:00", "NOAH", 3.0) for d in range(1, 4) for h in range(3))
+        ctx = _make_ctx_with_cached(rule.VIEW, rows)
+        assert len(rule.check_online(_cursor_with_cli_limit(10), scan_context=ctx)) == 1
+
     def test_under_limit_no_violation(self):
         rule = CortexCodeCLIPerUserLimitCheck()
-        rows = tuple((f"2026-04-0{i}", "NOAH", 1.0, 10.0) for i in range(1, 5))
+        rows = tuple((f"2026-04-0{i} 10:00:00", "NOAH", 1.0) for i in range(1, 5))
         ctx = _make_ctx_with_cached(rule.VIEW, rows)
-        assert rule.check_online(_cursor_empty(), scan_context=ctx) == []
+        assert rule.check_online(_cursor_with_cli_limit(10), scan_context=ctx) == []
+
+    @pytest.mark.parametrize("limit", [None, -1, 0])
+    def test_no_limit_configured_no_violation(self, limit):
+        rule = CortexCodeCLIPerUserLimitCheck()
+        rows = tuple((f"2026-04-0{i} 10:00:00", "NOAH", 99.0) for i in range(1, 5))
+        ctx = _make_ctx_with_cached(rule.VIEW, rows)
+        assert rule.check_online(_cursor_with_cli_limit(limit), scan_context=ctx) == []
 
     def test_view_unavailable_returns_empty(self):
         rule = CortexCodeCLIPerUserLimitCheck()
