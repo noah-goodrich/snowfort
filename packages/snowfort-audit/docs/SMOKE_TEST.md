@@ -33,7 +33,6 @@ Rules in the "unit-only" tier either (a) require real service usage that costs c
 | COST_017 | Cortex AI Model Allowlist | **Unit-only** | Seeding Cortex usage costs real credits |
 | COST_018 | Cortex AI Query Tag Coverage | **Unit-only** | Seeding Cortex usage costs real credits |
 | COST_019 | Cortex AI Per-User Spend | **Unit-only** | Seeding Cortex usage costs real credits |
-| COST_020 | Cortex AI SQL Adoption | **Unit-only** | Seeding Cortex usage costs real credits |
 | COST_021 | Cortex Code CLI Per-User Limit | **Unit-only** | Seeding Cortex usage costs real credits |
 | COST_022 | Cortex Code CLI Zombie Usage | **Unit-only** | Seeding Cortex usage costs real credits |
 | COST_023 | Cortex Code CLI Credit Spike | **Unit-only** | Seeding Cortex usage costs real credits |

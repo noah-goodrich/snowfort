@@ -22,7 +22,6 @@ from snowfort_audit.domain.rules.cortex_cost import (
     CortexAIFunctionModelAllowlistCheck,
     CortexAIFunctionPerUserSpendCheck,
     CortexAIFunctionQueryTagCoverageCheck,
-    CortexAISQLAdoptionCheck,
     CortexAnalystEnabledWithoutBudgetCheck,
     CortexAnalystPerUserQuotaCheck,
     CortexAutoModelRoutingCheck,
@@ -249,37 +248,6 @@ class TestCortexAIFunctionPerUserSpendCheck:
         ctx = ScanContext()
         cursor = _make_cursor_raising(_make_allowlisted_error())
         assert rule.check_online(cursor, scan_context=ctx) == []
-
-
-# ---------------------------------------------------------------------------
-# COST_020 CortexAISQLAdoptionCheck
-# ---------------------------------------------------------------------------
-
-
-class TestCortexAISQLAdoptionCheck:
-    def test_none_scan_context_returns_empty(self):
-        assert CortexAISQLAdoptionCheck().check_online(_cursor_empty(), scan_context=None) == []
-
-    def test_view_unavailable_flags_violation(self):
-        rule = CortexAISQLAdoptionCheck()
-        ctx = ScanContext()
-        cursor = _make_cursor_raising(_make_allowlisted_error())
-        result = rule.check_online(cursor, scan_context=ctx)
-        assert len(result) == 1
-        assert "CORTEX_AISQL" in result[0].message
-
-    def test_view_available_no_violation(self):
-        rule = CortexAISQLAdoptionCheck()
-        rows = (("2026-04-01", "USER1", 1.0),)
-        ctx = _make_ctx_with_cached(rule.VIEW, rows)
-        assert rule.check_online(_cursor_empty(), scan_context=ctx) == []
-
-    def test_unexpected_error_raises(self):
-        rule = CortexAISQLAdoptionCheck()
-        ctx = ScanContext()
-        cursor = _make_cursor_raising(RuntimeError("bad"))
-        with pytest.raises(RuleExecutionError):
-            rule.check_online(cursor, scan_context=ctx)
 
 
 # ---------------------------------------------------------------------------
@@ -686,7 +654,7 @@ class TestCortexDocumentProcessingSpendCheck:
 
 def test_get_cortex_rules_returns_22_rules():
     rules = get_cortex_rules()
-    assert len(rules) == 22
+    assert len(rules) == 21
 
 
 def test_get_cortex_rules_all_have_unique_ids():

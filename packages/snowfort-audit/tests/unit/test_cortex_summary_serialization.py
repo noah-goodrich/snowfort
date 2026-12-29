@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import MagicMock
+
+import pytest
 
 from snowfort_audit.domain.results import AuditResult, CortexSummary
 from snowfort_audit.domain.rule_definitions import Severity, Violation
@@ -104,6 +107,29 @@ class TestCortexSynthesizerStructured:
         assert isinstance(s, CortexSummary)
         assert len(s.top_risks) == 3
 
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            json.dumps(_SAMPLE_RESPONSE),
+            json.dumps(f"```\n{_SAMPLE_RESPONSE}```"),
+            json.dumps(f"```text\n{_SAMPLE_RESPONSE}```\n"),
+            f"```\n{_SAMPLE_RESPONSE}```",
+        ],
+        ids=["json", "json-fenced", "json-fenced-language", "fenced"],
+    )
+    def test_encoded_response_is_decoded_before_parsing(self, raw):
+        """AI_COMPLETE text arrives JSON-encoded, and models may add a code fence."""
+        cursor = MagicMock()
+        cursor.fetchall.return_value = [(raw,)]
+        s = CortexSynthesizer(cursor).summarize_structured([_make_violation()])
+        assert s == _parse_structured_response(_SAMPLE_RESPONSE)
+
+    def test_quoted_text_that_is_not_json_is_kept(self):
+        cursor = MagicMock()
+        cursor.fetchall.return_value = [('"Quoted" risk in the account.',)]
+        s = CortexSynthesizer(cursor).summarize_structured([_make_violation()])
+        assert s.tl_dr == '"Quoted" risk in the account.'
+
     def test_error_returns_graceful_summary(self):
         cursor = MagicMock()
         cursor.execute.side_effect = RuntimeError("network error")
@@ -111,12 +137,16 @@ class TestCortexSynthesizerStructured:
         s = syn.summarize_structured([_make_violation()])
         assert "unavailable" in s.tl_dr
 
-    def test_empty_result_returns_fallback(self):
+    @pytest.mark.parametrize("rows", [[], [(None,)], [("",)], [('""',)]])
+    def test_empty_result_reports_unavailable_model(self, rows, caplog):
+        """AI_COMPLETE returns NULL for a failed record instead of raising."""
         cursor = MagicMock()
-        cursor.fetchall.return_value = []
-        syn = CortexSynthesizer(cursor)
+        cursor.fetchall.return_value = rows
+        syn = CortexSynthesizer(cursor, model="some-model")
         s = syn.summarize_structured([_make_violation()])
-        assert "no result" in s.tl_dr.lower()
+        assert "unavailable" in s.tl_dr
+        assert "some-model" in s.tl_dr
+        assert "some-model" in caplog.text
 
 
 # ---------------------------------------------------------------------------

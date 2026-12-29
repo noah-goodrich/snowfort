@@ -2,7 +2,7 @@
 
 This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2026-04-10.
 
-## Cost Optimization (COST) — 34 rules
+## Cost Optimization (COST) — 33 rules
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -25,7 +25,6 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 | COST_017 | Cortex AI Model Allowlist | Cortex AI function calls using non-allowlisted models. | MEDIUM | Online |
 | COST_018 | Cortex AI Query Tag Coverage | Cortex AI rows with no QUERY_TAG (>20% untagged). | MEDIUM | Online |
 | COST_019 | Cortex AI Per-User Spend | Top users by credits; outlier >3x median. | MEDIUM | Online |
-| COST_020 | Cortex AI SQL Adoption | Continued use of deprecated CORTEX_FUNCTIONS_USAGE_HISTORY view. | LOW | Online |
 | COST_021 | Cortex Code CLI Per-User Limit | Users approaching or exceeding CLI daily credit limit. | MEDIUM | Online |
 | COST_022 | Cortex Code CLI Zombie Usage | Users with CORTEX_USER role but zero CLI usage for 30 days. | LOW | Online |
 | COST_023 | Cortex Code CLI Credit Spike | Day-over-day >5x credit increase. | HIGH | Online |
