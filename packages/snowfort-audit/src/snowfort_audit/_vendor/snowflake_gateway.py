@@ -52,7 +52,7 @@ class SnowflakeGateway(SnowflakeQueryProtocol):
                 "role": getattr(self.options, "role", None),
                 "authenticator": getattr(self.options, "authenticator", None),
                 "passcode": getattr(auth, "passcode", None) if auth else getattr(self.options, "passcode", None),
-                "private_key_path": (
+                "private_key_file": (
                     getattr(auth, "private_key_path", None) if auth else getattr(self.options, "private_key_path", None)
                 ),
                 "token": getattr(auth, "token", None) if auth else getattr(self.options, "token", None),

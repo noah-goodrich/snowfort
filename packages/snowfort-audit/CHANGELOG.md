@@ -20,6 +20,8 @@ Rule count: **163** (down from 164 in v1.1.0).
 - COST_040: a table with no recorded reads is aged from its creation date instead of always counting as 90 days idle.
 - GOV_030, GOV_032: filter `POLICY_REFERENCES` on `POLICY_STATUS = 'ACTIVE'` instead of a non-existent `DELETED` column.
 - SEC_033: count private-link logins with `LOGIN_HISTORY.CLIENT_PRIVATE_LINK_ID IS NOT NULL` instead of a non-existent `CONNECTION_TYPE` column.
+- Key-pair sign-in: pass the key as `private_key_file`, the name the Snowflake connector reads. It was passed under a name the connector ignores, so every key-pair login failed. Requires `snowflake-connector-python` 3.6.0 or later.
+- SEC_018: read programmatic access tokens from `ACCOUNT_USAGE.CREDENTIALS`. The rule queried a view that does not exist and passed silently.
 
 ### Removed
 
