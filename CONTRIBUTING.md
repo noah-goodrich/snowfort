@@ -29,7 +29,9 @@ to a fix because issues get auto-labeled by pillar and rule.
    ```
 
    That runs ruff, mypy, the test suite, the import-linter contracts, and the coverage
-   check. CI runs the same gate, so if it passes locally it'll pass in CI.
+   check. CI runs a superset: the same lint, type check and tests, but with an 85%
+   coverage floor, plus an architecture check, a silent-error regression test, a
+   sensitive-outputs lint and a bandit scan. A local pass is a good sign, not a guarantee.
 4. Open the PR with a clear title and a description that says what you changed and why.
 5. Be patient. Response time SLO is in the README's Support section.
 
@@ -76,7 +78,7 @@ guarantee on fixes. Security-tagged issues jump the line.
 ## License
 
 By contributing you agree your work will be released under Snowfort's
-[MIT license](LICENSE).
+[MIT license](packages/snowfort-audit/LICENSE).
 
 ## Code of conduct
 
