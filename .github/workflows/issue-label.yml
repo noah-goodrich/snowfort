@@ -22,14 +22,14 @@ jobs:
             // to be the most-flagged, so check them first. A regex is enough for
             // v1; an LLM-based labeler can replace this later if needed.
             const pillarMatchers = [
-              { label: 'pillar:security',    re: /\b(SECURITY|SEC_|MFA|RBAC|TRUST CENTER|PRIVATELINK|SSO|AUTH|PAT|ADMIN)\b/ },
-              { label: 'pillar:cost',        re: /\b(COST|COST_|WAREHOUSE|AUTO[- ]SUSPEND|CORTEX|CREDIT|BUDGET|BILL|ZOMBIE|UNDERUTILIZ)\b/ },
-              { label: 'pillar:performance', re: /\b(PERFORMANCE|PERF_|SPILLAGE|QUEUING|CLUSTERING|PRUNING|DYNAMIC TABLE LAG|SLOW QUERY)\b/ },
-              { label: 'pillar:reliability', re: /\b(RELIABILITY|REL_|REPLICATION|FAILOVER|RETENTION|TIME TRAVEL|BACKUP)\b/ },
-              { label: 'pillar:operations',  re: /\b(OPERATIONS|OPS_|RESOURCE MONITOR|TAGGING|IAC|PERMIFROST|ALERT|OBSERVABILITY)\b/ },
-              { label: 'pillar:governance',  re: /\b(GOVERNANCE|GOV_|MASKING|CLASSIFICATION|SHARE|ICEBERG|FUTURE GRANT)\b/ },
-              { label: 'pillar:cortex',      re: /\b(CORTEX_|CORTEX SEARCH|CORTEX ANALYST|CORTEX AGENT|CORTEX FINE)\b/ },
-              { label: 'static-analysis',    re: /\b(STAT_|SQL_|HARDCODED|NAKED DROP|SELECT \*)\b/ },
+              { label: 'pillar:security',    re: /\b(SECURITY|MFA|RBAC|TRUST CENTER|PRIVATELINK|SSO|AUTH|PAT|ADMIN)\b|\bSEC_/ },
+              { label: 'pillar:cost',        re: /\b(COST|WAREHOUSE|AUTO[- ]SUSPEND|CORTEX|CREDIT|BUDGET|BILL\w*|ZOMBIE|UNDERUTILIZ\w*)\b|\bCOST_/ },
+              { label: 'pillar:performance', re: /\b(PERFORMANCE|SPILLAGE|QUEUING|CLUSTERING|PRUNING|DYNAMIC TABLE LAG|SLOW QUERY)\b|\bPERF_/ },
+              { label: 'pillar:reliability', re: /\b(RELIABILITY|REPLICATION|FAILOVER|RETENTION|TIME TRAVEL|BACKUP)\b|\bREL_/ },
+              { label: 'pillar:operations',  re: /\b(OPERATIONS|RESOURCE MONITOR|TAGGING|IAC|PERMIFROST|ALERT|OBSERVABILITY)\b|\bOPS_/ },
+              { label: 'pillar:governance',  re: /\b(GOVERNANCE|MASKING|CLASSIFICATION|SHARE|ICEBERG|FUTURE GRANT)\b|\bGOV_/ },
+              { label: 'pillar:cortex',      re: /\b(CORTEX SEARCH|CORTEX ANALYST|CORTEX AGENT|CORTEX FINE|CORTEX AI)\b|\bCORTEX_/ },
+              { label: 'static-analysis',    re: /\b(HARDCODED|NAKED DROP|SELECT \*)\b|\b(STAT|SQL)_/ },
             ];
 
             const labels = new Set();
