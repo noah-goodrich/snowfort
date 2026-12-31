@@ -83,12 +83,12 @@ produces a scorecard you can act on.
 ### Six WAF pillars plus Cortex AI Governance
 
 Every scan produces a per-pillar grade and an overall grade. Counts below are sourced from
-`get_all_rules()`. _Rule counts last verified 2026-05-26._
+`get_all_rules()`. _Rule counts last verified 2026-12-30._
 
 | Pillar                    | Rules | Examples                                                                                  |
 |:--------------------------|:------|:------------------------------------------------------------------------------------------|
-| **Security**              | 48    | Admin exposure, MFA, network perimeter, PAT governance, Trust Center, PrivateLink, static-analysis secrets/naked DROP |
-| **Cost**                  | 47    | Zombie warehouses, auto-suspend, Cortex AI/Code/Agents spend, credit budgets, clone sprawl |
+| **Security**              | 49    | Admin exposure, MFA, network perimeter, PAT governance, Trust Center, PrivateLink, static-analysis secrets/naked DROP |
+| **Cost**                  | 46    | Zombie warehouses, auto-suspend, Cortex AI/Code/Agents spend, credit budgets, clone sprawl |
 | **Performance**           | 19    | Spillage, workload efficiency, cache contention, queuing, partition pruning, DT lag, no-SELECT-star |
 | **Operations**            | 16    | Resource monitors, tagging, IaC drift, Permifrost drift, sandbox sprawl, alerting         |
 | **Governance**            | 16    | Future grants, object docs, account budget, sensitive-data classification, share risk     |
@@ -97,7 +97,7 @@ Every scan produces a per-pillar grade and an overall grade. Counts below are so
 
 **Total: 163 deterministic rules** (Security and Performance include static-analysis rules per the
 internal pillar map; Cortex AI Governance is broken out separately because it's a distinct AI
-surface area, not a WAF pillar.)
+surface area, not a WAF pillar.) SEC_008 (Zombie Roles) is off by default; run it with `--rule SEC_008`.
 
 The full rule catalog with IDs, severities, and modes is in
 [`docs/RULES_CATALOG.md`](docs/RULES_CATALOG.md).

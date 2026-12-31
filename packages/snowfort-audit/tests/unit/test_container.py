@@ -66,7 +66,7 @@ def test_container_excludes_default_disabled_rules_by_default():
 
 
 def test_container_includes_default_disabled_rules_when_explicitly_opted_in():
-    """Passing --rules SEC_008 re-enables the default-disabled rule."""
+    """Selecting SEC_008 explicitly re-enables the default-disabled rule."""
     container = _container()
     container.register_singleton("ScanRuleIds", frozenset({"SEC_008"}))
     rules = container.get_rules()
