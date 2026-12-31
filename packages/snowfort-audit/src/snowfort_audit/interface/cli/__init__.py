@@ -133,6 +133,10 @@ def _sh_escape(value: str) -> str:
     return "'" + value + "'"
 
 
+def _is_default_disabled(rule) -> bool:
+    return getattr(rule, "default_disabled", False) is True
+
+
 def _ask(prompt: str, default: str, use_stderr: bool) -> str:
     if use_stderr:
         return Prompt.ask(prompt, default=default, console=Console(stderr=True))
@@ -143,6 +147,7 @@ def _ask(prompt: str, default: str, use_stderr: bool) -> str:
     help=f"{SNOWFORT_HEADER_MINIFIED}\n\nUsage: snowfort audit [OPTIONS] COMMAND [ARGS]...",
     context_settings={"help_option_names": ["-h", "--help"]},
 )
+@click.version_option(package_name="snowfort-audit")
 def main():
     """Snowfort – Snowflake architecture tools. Use 'snowfort audit' for WAF compliance."""
     pass
@@ -158,7 +163,7 @@ def audit(ctx):
     """Audit subcommand: scan, show, rules, bootstrap, demo-setup, calculator-inputs."""
     if not ctx.resilient_parsing:
         if ctx.invoked_subcommand is not None:
-            click.echo(get_snowfort_splash())
+            click.echo(get_snowfort_splash(), err=True)
         if ctx.obj:
             _get_telemetry(ctx.obj).handshake()
     if ctx.invoked_subcommand is None:
@@ -253,7 +258,7 @@ def rules(ctx, rule_id: str | None):
     """List all registered WAF rules, or show detailed info for one rule by ID (e.g. COST_001, SEC_002)."""
     container = ctx.obj
     try:
-        rule_list = container.get_rules()
+        rule_list = container.get_rules(include_disabled=True)
     except (ValueError, Exception):
         get_all_rules_fn = container.get("get_all_rules")
         rule_list = get_all_rules_fn(container.get("FinancialEvaluator"), container.get("TelemetryPort"), Path.cwd())
@@ -273,6 +278,7 @@ def rules(ctx, rule_id: str | None):
         table.add_row("Name", r.name)
         table.add_row("Severity", r.severity.value)
         table.add_row("Pillar", r.pillar)
+        table.add_row("Default", f"off (enable with --rule {r.id})" if _is_default_disabled(r) else "on")
         table.add_row("Rationale", r.rationale or "(none)")
         table.add_row("Remediation", r.remediation or "(none)")
         console.print(table)
@@ -301,7 +307,8 @@ def rules(ctx, rule_id: str | None):
         table.add_column("Severity", style="yellow")
         table.add_column("Pillar", style="green")
         for r in sorted(rule_list, key=lambda x: (x.pillar, x.id)):
-            table.add_row(r.id, r.name, r.severity.value, r.pillar)
+            name = f"{r.name} (off by default)" if _is_default_disabled(r) else r.name
+            table.add_row(r.id, name, r.severity.value, r.pillar)
         console.print(table)
         console.print("\nFor details: [bold]snowfort audit rules <RULE_ID>[/bold] (e.g. snowfort audit rules COST_001)")
         console.print("[dim]Severity and grading: docs/SEVERITY_AND_GRADING.md[/dim]")

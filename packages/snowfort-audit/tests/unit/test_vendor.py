@@ -33,28 +33,28 @@ def test_env_configuration_gateway_get_env_set(monkeypatch):
 def test_rich_telemetry_step(capsys):
     t = RichTelemetry(project_name="T", color="cyan", welcome_msg="Hi")
     t.step("message")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "message" in out
 
 
 def test_rich_telemetry_error(capsys):
     t = RichTelemetry()
     t.error("err")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "err" in out
 
 
 def test_rich_telemetry_warning(capsys):
     t = RichTelemetry()
     t.warning("warn")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "warn" in out
 
 
 def test_rich_telemetry_handshake(capsys):
     t = RichTelemetry(project_name="Snowfort", color="cyan", welcome_msg="WAF Audit")
     t.handshake()
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "Snowfort" in out and "WAF Audit" in out
 
 
@@ -75,28 +75,28 @@ def test_rich_telemetry_confirm():
 def test_rich_telemetry_debug_prints_when_log_level_debug(capsys):
     t = RichTelemetry(log_level="DEBUG")
     t.debug("debug message")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "debug message" in out
 
 
 def test_rich_telemetry_debug_silent_when_log_level_info(capsys):
     t = RichTelemetry(log_level="INFO")
     t.debug("debug message")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "debug message" not in out
 
 
 def test_rich_telemetry_info_prints_when_log_level_info(capsys):
     t = RichTelemetry(log_level="INFO")
     t.info("info message")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "info message" in out
 
 
 def test_rich_telemetry_info_silent_when_log_level_warning(capsys):
     t = RichTelemetry(log_level="WARNING")
     t.info("info message")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "info message" not in out
 
 
@@ -105,7 +105,7 @@ def test_rich_telemetry_set_log_level(capsys):
     t.debug("before")
     t.set_log_level("DEBUG")
     t.debug("after")
-    out, _ = capsys.readouterr()
+    _, out = capsys.readouterr()
     assert "before" not in out
     assert "after" in out
 
@@ -492,3 +492,15 @@ def test_snowflake_gateway_close():
         g.close()
         mock_conn.close.assert_called_once()
         assert g._connection is None
+
+
+def test_rich_telemetry_writes_nothing_to_stdout(capsys):
+    t = RichTelemetry(log_level="DEBUG")
+    t.handshake()
+    t.step("step")
+    t.info("info")
+    t.warning("warn")
+    t.error("err")
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "step" in err
