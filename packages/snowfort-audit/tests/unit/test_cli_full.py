@@ -342,6 +342,24 @@ def test_scan_offline_manifest():
     assert "SEC_001" in result.output
 
 
+def test_scan_offline_manifest_stdout_is_valid_json():
+    """`scan --manifest > scan.json` must hold only JSON: the splash banner goes to stderr."""
+    v = Violation("SEC_001", "Account", "msg", Severity.CRITICAL, pillar="Security")
+    mock_c = MagicMock()
+    mock_c.get.side_effect = lambda key: (
+        MagicMock(execute=MagicMock(return_value=[v])) if key == "OfflineScanUseCase" else MagicMock()
+    )
+    mock_c.get_rules.return_value = [Rule("SEC_001", "Admin Exposure", Severity.CRITICAL)]
+    try:
+        runner = CliRunner(mix_stderr=False)
+    except TypeError:  # click >= 8.2 always separates the streams
+        runner = CliRunner()
+    with runner.isolated_filesystem():
+        result = runner.invoke(main, ["audit", "scan", "--offline", "--path", ".", "--manifest", "--auto"], obj=mock_c)
+    parsed = json.loads(result.stdout)
+    assert "SEC_001" in json.dumps(parsed)
+
+
 def test_scan_offline_with_rule_filter():
     mock_c = MagicMock()
     mock_c.get.side_effect = lambda key: (

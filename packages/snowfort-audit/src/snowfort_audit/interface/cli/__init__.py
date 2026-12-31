@@ -159,7 +159,7 @@ def audit(ctx):
     """Audit subcommand: scan, show, rules, bootstrap, demo-setup, calculator-inputs."""
     if not ctx.resilient_parsing:
         if ctx.invoked_subcommand is not None:
-            click.echo(get_snowfort_splash())
+            click.echo(get_snowfort_splash(), err=True)
         if ctx.obj:
             _get_telemetry(ctx.obj).handshake()
     if ctx.invoked_subcommand is None:
