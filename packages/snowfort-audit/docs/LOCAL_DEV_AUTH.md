@@ -1,7 +1,6 @@
 # Local dev: auth, secrets, and the host/container split
 
-Snowfort follows the repo-wide **host-first** convention (see root `CLAUDE.md` "Running things" and
-`docs/plans/directives/2026-05-01-host-first-running-things.md`): you run on the host, and the devcontainer is only a
+Snowfort follows the repo-wide **host-first** convention: you run on the host, and the devcontainer is only a
 `drone exec` dispatch target for the Python toolchain (lint, mypy, pytest, the `snowfort audit` CLI). This doc records
 how that split applies to Snowflake authentication and secrets — the place where host-vs-container actually bites.
 

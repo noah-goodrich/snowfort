@@ -6,4 +6,4 @@ github: [noah-goodrich]
 #   $500/mo — company stretch tier (logo listing in README)
 #
 # Sponsors is not yet enabled in repo settings. This file stages the config
-# so it goes live the moment Noah clicks "Enable Sponsors" in the UI.
+# so it goes live the moment the maintainer enables Sponsors in the repo settings.

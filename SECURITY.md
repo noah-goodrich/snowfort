@@ -3,16 +3,12 @@
 ## Reporting a vulnerability
 
 If you've found a security vulnerability in snowfort, please **do not** open a public
-GitHub issue. Two responsible-disclosure channels:
+GitHub issue. Report it through GitHub's private vulnerability reporting: open the
+repository's **Security** tab and choose **Report a vulnerability**, or go straight to
+<https://github.com/noah-goodrich/snowfort/security/advisories/new>. GitHub will
+notify the maintainer and keep the report private until a fix ships.
 
-- **GitHub Security Advisories** (preferred). Open a private advisory at
-  <https://github.com/noah-goodrich/snowfort/security/advisories/new>. GitHub will
-  notify the maintainer and keep the report private until a fix ships.
-- **Email.** Send the details to
-  [goodrich.noah@gmail.com](mailto:goodrich.noah@gmail.com) with `[snowfort security]`
-  in the subject line.
-
-Whichever channel you use, include:
+In your report, include:
 
 - A description of the vulnerability.
 - A minimal proof of concept or reproduction steps.

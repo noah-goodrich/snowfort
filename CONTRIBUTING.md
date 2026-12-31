@@ -82,5 +82,5 @@ By contributing you agree your work will be released under Snowfort's
 
 ## Code of conduct
 
-Be useful, be kind, no harassment. If something's off, email
-[goodrich.noah@gmail.com](mailto:goodrich.noah@gmail.com).
+Be useful, be kind, no harassment. If something's off, open a
+[GitHub issue](https://github.com/noah-goodrich/snowfort/issues).

@@ -47,7 +47,7 @@ That's it. A first scan takes a few minutes on a busy account.
 
 ## What it actually checks
 
-snowfort runs 163 checks across six areas (Snowflake calls them WAF pillars):
+snowfort ships 163 rules (1 off by default) across six areas (Snowflake calls them WAF pillars):
 
 - **Cost** — warehouses that never sleep, oversized clusters, Cortex AI runaway spend, stale tables
   costing you fail-safe storage.
@@ -61,7 +61,7 @@ snowfort runs 163 checks across six areas (Snowflake calls them WAF pillars):
 - **Governance** — undocumented objects, sensitive columns with no masking, future grants spread
   everywhere, no account budget.
 
-Run `snowfort audit rules` to see the full list with rule IDs. _Rule count last verified 2026-05-26._
+Run `snowfort audit rules` to see the full list with rule IDs. _Rule count last verified 2026-12-30._
 
 ## Try it without a Snowflake account
 
@@ -101,9 +101,9 @@ an LLM for fix suggestions, or stick it in a CI pipeline that blocks bad deploys
 
 I respond to issues within 7 days when life and the day job allow. I treat
 security-tagged issues as priority. I do not promise specific fixes within specific
-windows. If your business depends on a specific response time, please email me
-([goodrich.noah@gmail.com](mailto:goodrich.noah@gmail.com)) for a paid support
-arrangement.
+windows. If your business depends on a specific response time, please open a
+[GitHub issue](https://github.com/noah-goodrich/snowfort/issues) to discuss a paid
+support arrangement.
 
 Snowfort is maintained by one person with a family and a full-time job. Filing a clear,
 reproducible bug report is the single highest-leverage thing you can do to help yours
