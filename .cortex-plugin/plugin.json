@@ -1,0 +1,6 @@
+{
+  "name": "snowfort",
+  "version": "1.2.0",
+  "description": "Grade a live Snowflake account against the Well-Architected Framework with the open-source snowfort CLI, then plan the fixes.",
+  "skills": ["./packages/snowfort-audit/.cortex/skills"]
+}

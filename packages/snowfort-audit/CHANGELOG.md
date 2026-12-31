@@ -8,6 +8,14 @@ All notable changes to snowfort-audit are documented here.
 
 Rule count: **163** (down from 164 in v1.1.0).
 
+### Added
+
+- Cortex Code plugin: `cortex plugin install noah-goodrich/snowfort` adds two skills, `snowfort-audit` (run the scan and explain the grade) and `snowfort-remediation-plan` (write a fix plan and SQL script).
+
+### Changed
+
+- The planning skill, formerly `snowfort-audit-interactive`, writes fix SQL and never runs it.
+
 ### Fixed
 
 - `--cortex` summary: call `AI_COMPLETE` instead of the legacy `SNOWFLAKE.CORTEX.COMPLETE`, which Snowflake deprecates by the end of 2026, and default to `mistral-large3`. The old default, `mistral-large`, reached end of life in July 2026.
@@ -25,6 +33,7 @@ Rule count: **163** (down from 164 in v1.1.0).
 
 ### Removed
 
+- `snowarch-audit` skill, an outdated copy of `snowfort-audit`, and the `make sync-agent-docs` target that overwrote the audit skill.
 - COST_020 (Cortex AI SQL Adoption). It reported a finding whenever `CORTEX_AISQL_USAGE_HISTORY` could not be read, and Snowflake has slated that view for deprecation on 2027-01-15. After that date the rule could fire on every account.
 
 ---
