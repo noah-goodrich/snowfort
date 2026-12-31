@@ -72,3 +72,9 @@ def test_container_includes_default_disabled_rules_when_explicitly_opted_in():
     rules = container.get_rules()
     rule_ids = {r.id for r in rules}
     assert "SEC_008" in rule_ids
+
+
+def test_container_lists_default_disabled_rules_when_asked():
+    """Listings pass include_disabled so SEC_008 stays visible even though scans skip it."""
+    ids = {r.id for r in _container().get_rules(include_disabled=True)}
+    assert "SEC_008" in ids

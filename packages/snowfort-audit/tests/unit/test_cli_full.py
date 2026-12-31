@@ -489,3 +489,17 @@ def test_show_severity_filter(tmp_path):
         obj=m,
     )
     assert "1" in result.output
+
+
+def test_rules_listing_shows_default_disabled_rule_as_off(tmp_path, monkeypatch):
+    from tests.unit.cli_env import CliEnv
+
+    env = CliEnv(tmp_path, monkeypatch)
+    listing = env.invoke("rules")
+    assert listing.exit_code == 0
+    assert "SEC_008" in listing.output
+    assert "(off by default)" in listing.output
+
+    detail = env.invoke("rules", "SEC_008")
+    assert detail.exit_code == 0
+    assert "off (enable with --rule SEC_008)" in detail.output.replace("\n", " ")
