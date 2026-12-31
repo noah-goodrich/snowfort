@@ -59,5 +59,25 @@ jobs:
       - name: Run an offline scan against the showcase
         working-directory: packages/snowfort-audit
         run: |
-          # The showcase intentionally contains violations; non-zero exit is expected.
-          snowfort audit scan --offline --path examples/offline_showcase || true
+          # Exit 0 = clean, 1 = violations found (the showcase has some). Anything else is a failure.
+          set +e
+          snowfort audit scan --offline --path examples/offline_showcase
+          rc=$?
+          set -e
+          if [ "$rc" -gt 1 ]; then
+            echo "offline scan failed with exit code $rc"
+            exit "$rc"
+          fi
+
+      - name: Check the manifest is valid JSON
+        working-directory: packages/snowfort-audit
+        run: |
+          set +e
+          snowfort audit scan --offline --manifest --path examples/offline_showcase > manifest.json
+          rc=$?
+          set -e
+          if [ "$rc" -gt 1 ]; then
+            echo "manifest scan failed with exit code $rc"
+            exit "$rc"
+          fi
+          python -m json.tool manifest.json > /dev/null
