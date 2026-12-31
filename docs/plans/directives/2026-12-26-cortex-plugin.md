@@ -28,7 +28,7 @@ Known facts:
 - Cortex Code reads the manifest from `.cortex-plugin/plugin.json` or `.claude-plugin/plugin.json`. Its `skills` field accepts a list of directories, so skills can stay under `packages/snowfort-audit/`.
 - Done 2026-12-30: the manifest, the two skills and the removal of `make sync-agent-docs`. `cortex plugin validate` passes, and an install from a local clone into an empty `SNOWFLAKE_HOME` registers both skills. Criteria 4 and 5 still need an interactive scan.
 - The grade is only in `.snowfort/audit_results.json`. `--manifest` prints findings without it, so the audit skill reads the file.
-- Password plus MFA sign-in always stops for a passcode. Only `externalbrowser` and `snowflake_jwt` work for an agent.
+- Password plus MFA sign-in always stops for a passcode. `OAUTH_AUTHORIZATION_CODE`, `externalbrowser` and `snowflake_jwt` work for an agent. `externalbrowser` fails with code 390190 on an account without SAML single sign-on, which includes the test account.
 - On a first scan, `snowfort` also asks about account layout, but only when stdout is a terminal. The skill pipes stdout to avoid it.
 - `snowfort audit scan` does not read named connections from `connections.toml`. Without an account and user it stops at a prompt, which an agent cannot answer, so the skill must pass them.
 - A one-worker scan of a small account with `--cortex` took about 4 minutes on 2026-12-29.

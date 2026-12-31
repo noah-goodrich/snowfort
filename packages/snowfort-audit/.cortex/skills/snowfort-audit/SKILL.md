@@ -1,6 +1,6 @@
 ---
 name: snowfort-audit
-description: Grade a live Snowflake account against the Well-Architected Framework (WAF) with the open-source snowfort CLI. Use when the user asks to audit, grade or score an account, run snowfort, check WAF compliance, or explain a snowfort finding or rule ID such as SEC_003 or COST_001. The CLI decides the grade; this skill runs it and explains the result. To plan fixes, use snowfort-remediation-plan.
+description: Audit a whole Snowflake account for security, cost, performance, reliability, operations and governance problems, and grade it against the Well-Architected Framework (WAF) with the snowfort CLI. Use when the user asks to audit, review, health-check, grade or score an account, run snowfort, check WAF compliance, or explain a snowfort finding or rule ID such as SEC_003 or COST_001. To plan fixes, use snowfort-remediation-plan.
 ---
 
 # Snowfort audit
@@ -16,10 +16,12 @@ Run the `snowfort` CLI against a live account, then explain what it found.
 ## 1. Check that snowfort is installed
 
 ```bash
-command -v snowfort
+command -v snowfort && snowfort --version
 ```
 
-If that prints nothing, give the user this command and stop until it is installed:
+You need 1.2.0 or later. If `--version` is not recognised, the copy is older than that. Check the version only with this command: `pipx list` can show a different copy from the one that runs.
+
+If snowfort is missing, give the user this command and stop until it is installed. If it is too old, give them the same command with `--force` after `install`.
 
 ```bash
 pipx install "snowfort-audit>=1.2.0"
@@ -40,10 +42,13 @@ If they do not have `pipx`, use `python3 -m pip install "snowfort-audit>=1.2.0"`
 
 Take the account, user and role from the user's active connection if you can see them, and confirm them before scanning. The role needs to read `SNOWFLAKE.ACCOUNT_USAGE`.
 
-Only two authenticators work without a prompt:
+Three authenticators work without a terminal prompt. Use the first one that fits:
 
-- `externalbrowser`: opens the user's browser to sign in.
-- `snowflake_jwt`: key pair. `SNOWFLAKE_PRIVATE_KEY_PATH` must hold the path to the private key.
+1. `OAUTH_AUTHORIZATION_CODE`: opens a browser tab where the user signs in to Snowflake as usual. It does not need single sign-on.
+2. `externalbrowser`: opens a browser tab, but only works if the account has SAML single sign-on. Without it, sign-in fails with code 390190.
+3. `snowflake_jwt`: key pair, for a machine with no browser. `SNOWFLAKE_PRIVATE_KEY_PATH` must hold the path to the private key. If the user has no key pair, give them `snowfort audit bootstrap --keypair --snowflake-user "<user>"`. It writes the key and prints the SQL that they must run to register it.
+
+For the first two, tell the user before you scan that a browser tab may open and that the scan waits for them to finish signing in.
 
 `username_password_mfa` asks for a passcode, so do not use it here. Never ask the user to paste a password, passcode or private key into the chat.
 
