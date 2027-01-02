@@ -4,7 +4,7 @@
 # Session-only Snowflake password (e.g. after copying from NordPass):
 #   eval "$(make snowfort-env-password)"
 
-.PHONY: check clean lint test coverage coverage-check coverage-impact sync-agent-docs snowfort-env-password
+.PHONY: check clean lint test coverage coverage-check coverage-impact snowfort-env-password
 
 check: lint mypy test coverage-check  ## Full pre-merge gate (lint + mypy + test + coverage threshold)
 
@@ -41,12 +41,6 @@ coverage-impact:  ## Full coverage + ML impact report. Writes coverage_impact.js
 		--coverage-impact-top=50 \
 		--coverage-impact-json=coverage_impact.json \
 		-v --tb=short
-
-sync-agent-docs:  ## Sync .agent/instructions.md to editor-specific locations
-	@echo "Syncing agent instructions..."
-	@mkdir -p .cortex/skills/snowfort-audit
-	@cp .agent/instructions.md .cortex/skills/snowfort-audit/SKILL.md 2>/dev/null || true
-	@echo "Done. Synced to .cortex/skills/"
 
 snowfort-env-password:
 	@read -s p; echo "export SNOWFLAKE_PASSWORD=$$(printf '%q' "$$p")"

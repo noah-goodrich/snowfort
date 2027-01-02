@@ -32,7 +32,15 @@ snowfort audit scan --manifest > scan.json
 - **mfa**: password + Snowflake MFA prompt.
 - **keypair**: RSA key-pair (JWT). Recommended for service accounts.
 - **pat**: programmatic access token.
-- **externalbrowser**: SSO via your browser.
+- **browser**: SAML single sign-on via your browser. It fails if your account has no SAML provider.
+
+To sign in through your browser without single sign-on, skip `snowfort login` and pass the settings
+to the scan:
+
+```bash
+snowfort audit scan --account "<account>" --user "<user>" --role "<role>" \
+    --authenticator OAUTH_AUTHORIZATION_CODE
+```
 
 If you want to try snowfort without a Snowflake account at all, scan a folder of SQL files instead:
 
@@ -165,7 +173,14 @@ Violations carry an optional `remediation_instruction` field. snowfort itself is
   another LLM and ask it to generate the fix.
 - Or read the manifest in a CI job and block deploys on `CRITICAL` violations.
 
-See [docs/DEFERRED_WORK.md](docs/DEFERRED_WORK.md) for the planned Cortex Code Skill.
+The Cortex Code plugin does this for you. Its skills run the scan, explain the grade, and write a fix
+plan with SQL for you to review. They never run the fixes.
+
+```bash
+cortex plugin install noah-goodrich/snowfort
+```
+
+Then ask Cortex Code to "audit this Snowflake account with snowfort".
 
 ## Local development
 

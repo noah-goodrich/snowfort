@@ -1,102 +1,111 @@
-# Snowfort Audit Skill
+---
+name: snowfort-audit
+description: Audit a whole Snowflake account for security, cost, performance, reliability, operations and governance problems, and grade it against the Well-Architected Framework (WAF) with the snowfort CLI. Use when the user asks to audit, review, health-check, grade or score an account, run snowfort, check WAF compliance, or explain a snowfort finding or rule ID such as SEC_003 or COST_001. To plan fixes, use snowfort-remediation-plan.
+---
 
-This skill teaches Cortex Code to run a Snowflake WAF audit, parse the findings, and generate remediation suggestions from the `remediation_instruction` field in each violation.
+# Snowfort audit
 
-## Invocation
+Run the `snowfort` CLI against a live account, then explain what it found.
 
-When a user asks to "audit the account", "run a security scan", "check compliance", or "find Snowflake issues", use this skill.
+## Rules
 
-## Steps
+- The CLI is the only grader. Report its score, grade and severities exactly as written. Never add, drop, re-score or re-rate a finding, even when you disagree with one. Say that you disagree instead.
+- This skill only reads. Do not run any SQL that changes the account.
+- If a scan fails or some rules errored, say so. Never fill the gap with your own checks and call it a Snowfort result.
 
-### 1. Run the audit and export findings as JSON
+## 1. Check that snowfort is installed
 
 ```bash
-snowfort audit scan --manifest
+command -v snowfort && snowfort --version
 ```
 
-This writes a machine-readable manifest (JSON array of findings) to stdout. Each finding has:
+You need 1.2.0 or later. If `--version` is not recognised, the copy is older than that. Check the version only with this command: `pipx list` can show a different copy from the one that runs.
 
-- `rule_id` — e.g. `SEC_001`, `COST_001`
-- `rule_name` — human-readable name
-- `pillar` — `SECURITY`, `COST`, `RELIABILITY`, `PERFORMANCE`, `GOVERNANCE`, `OPERATIONS`
-- `severity` — `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`
-- `resource` — the affected Snowflake object (role, warehouse, table, user, etc.)
-- `message` — what was found
-- `remediation_instruction` — exact SQL or configuration change to fix the issue
-
-### 2. Parse and triage findings
-
-Filter to CRITICAL and HIGH severity first:
+If snowfort is missing, give the user this command and stop until it is installed. If it is too old, give them the same command with `--force` after `install`.
 
 ```bash
-snowfort audit scan --manifest | python3 -c "
-import json, sys
-findings = json.load(sys.stdin)
-critical_high = [f for f in findings if f['severity'] in ('CRITICAL', 'HIGH')]
-for f in sorted(critical_high, key=lambda x: x['severity']):
-    print(f\"{f['severity']:8} {f['rule_id']:12} {f['resource']}: {f['message']}\")
+pipx install "snowfort-audit>=1.2.0"
+```
+
+If they do not have `pipx`, use `python3 -m pip install "snowfort-audit>=1.2.0"`. It needs Python 3.10 or later. Versions before 1.2.0 cannot sign in with a key pair, and several of their rules query columns that Snowflake does not have.
+
+## 2. Collect the connection settings first
+
+`snowfort` does not read named connections from `connections.toml`. If a setting is missing it stops at a prompt that you cannot answer, so have all four before you start:
+
+| Setting       | Flag              | Variable                  |
+|---------------|-------------------|---------------------------|
+| Account       | `--account`       | `SNOWFLAKE_ACCOUNT`       |
+| User          | `--user`          | `SNOWFLAKE_USER`          |
+| Role          | `--role`          | `SNOWFLAKE_ROLE`          |
+| Authenticator | `--authenticator` | `SNOWFLAKE_AUTHENTICATOR` |
+
+Take the account, user and role from the user's active connection if you can see them, and confirm them before scanning. The role needs to read `SNOWFLAKE.ACCOUNT_USAGE`.
+
+Three authenticators work without a terminal prompt. Use the first one that fits:
+
+1. `OAUTH_AUTHORIZATION_CODE`: opens a browser tab where the user signs in to Snowflake as usual. It does not need single sign-on.
+2. `externalbrowser`: opens a browser tab, but only works if the account has SAML single sign-on. Without it, sign-in fails with code 390190.
+3. `snowflake_jwt`: key pair, for a machine with no browser. `SNOWFLAKE_PRIVATE_KEY_PATH` must hold the path to the private key. If the user has no key pair, give them `snowfort audit bootstrap --keypair --snowflake-user "<user>"`. It writes the key and prints the SQL that they must run to register it.
+
+For the first two, tell the user before you scan that a browser tab may open and that the scan waits for them to finish signing in.
+
+`username_password_mfa` asks for a passcode, so do not use it here. Never ask the user to paste a password, passcode or private key into the chat.
+
+## 3. Run the scan
+
+Use `timeout_ms: 900000`, because a scan often outlasts the default command limit. Keep the default 4 workers. Keep the `| cat`: it stops snowfort from asking setup questions meant for a terminal.
+
+```bash
+snowfort audit scan --quiet --no-tui --auto \
+    --account "<account>" --user "<user>" --role "<role>" \
+    --authenticator "<authenticator>" | cat
+```
+
+If the command is stopped by a shorter time limit, run it again with `run_in_background: true` and wait for it to finish.
+
+A finished scan prints one line:
+
+```
+Score: 72/100 (C) — 41 violation(s), 2 rule(s) errored
+```
+
+If that line is missing, the scan failed. Show the error, and do not read the results file, because it may be left over from an earlier scan. If rules errored, tell the user how many. Those checks did not run, so the grade does not cover them.
+
+To check only some rules, add `--rule SEC_003 --rule COST_001`. A score from a filtered scan is not the account's grade.
+
+## 4. Read the results
+
+The full result is in `.snowfort/audit_results.json` under the folder you ran the scan from. It holds object and user names from the account, so suggest adding `.snowfort/` to `.gitignore` if the folder is a git repository.
+
+Read the summary before any single finding, because a large account can have thousands:
+
+```bash
+python3 -c "
+import json, collections
+d = json.load(open('.snowfort/audit_results.json'))
+print(d['timestamp_utc'], d['metadata'].get('account_id'))
+print(json.dumps(d['scorecard'], indent=2))
+rows = collections.Counter(
+    (v['severity'], v['rule_id']) for v in d['violations'])
+order = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
+for sev in order:
+    for (s, rule), n in rows.most_common():
+        if s == sev:
+            print(sev, rule, n)
 "
 ```
 
-### 3. Generate remediation SQL
+Check that `timestamp_utc` matches the scan you just ran.
 
-For each finding, the `remediation_instruction` field contains the SQL or action to fix it. To extract all remediation steps:
+- `scorecard`: `compliance_score` and `grade` are the headline. `adjusted_score` and `adjusted_grade` count only findings marked `ACTIONABLE`. `pillar_scores` and `pillar_grades` break the headline down.
+- `violations`: each has `rule_id`, `severity`, `pillar`, `resource_name`, `message`, `category`, `context` (why the rule exists) and `remediation_instruction` (may be null).
 
-```bash
-snowfort audit scan --manifest | python3 -c "
-import json, sys
-findings = json.load(sys.stdin)
-for f in findings:
-    if f.get('remediation_instruction'):
-        print(f\"-- {f['rule_id']} | {f['resource']}\")
-        print(f[\"remediation_instruction\"])
-        print()
-"
-```
+## 5. Explain it
 
-### 4. Export a full YAML report
+1. Lead with the grade, the score, and any errored rules.
+2. Name the three to five findings that matter most for this account and say why, in plain language. Group repeats of one rule instead of listing every object.
+3. Label any ranking or advice of your own as yours, so the user can tell it from Snowfort's output.
+4. Offer to plan the fixes with the `snowfort-remediation-plan` skill.
 
-```bash
-snowfort audit show -o report.yaml
-```
-
-The YAML report includes a `cortex_summary` block (if the scan was run with `--cortex`) with:
-- `tl_dr` — one-sentence executive summary
-- `top_risks` — list of top 3 risks
-- `quick_wins` — list of quick remediation wins
-
-## Example Prompts
-
-- "Run the Snowflake audit and show me critical findings"
-- "What are the top security risks in my Snowflake account?"
-- "Generate SQL to fix all COST violations"
-- "Export a compliance report as YAML"
-- "Check if ACCOUNTADMIN is overgranted"
-
-## CLI Reference
-
-```
-snowfort audit scan [OPTIONS]
-  --workers INT       Parallel workers (default: 4)
-  --cortex            Generate AI executive summary via Cortex
-  --manifest          Output findings as JSON to stdout
-  --rule TEXT         Filter to specific rule IDs (repeatable)
-  --profile           Show per-rule timing table
-
-snowfort audit show [OPTIONS]
-  -o FILE             Export YAML report to file
-  --re-scan           Run a fresh scan before showing
-
-snowfort audit rules
-  List all rule IDs, names, pillars, and severities
-
-snowfort audit bootstrap --keypair
-  Generate RSA keypair for service account auth (avoids MFA blocks)
-```
-
-## Notes
-
-- The first scan on a cold Snowflake account may take 2-5 minutes; results are cached at `.snowfort/audit_cache.json`
-- Subsequent `snowfort audit show` calls use the cache and are instant
-- Rules are organized into 6 pillars: SECURITY, COST, RELIABILITY, PERFORMANCE, GOVERNANCE, OPERATIONS
-- All SQL in `remediation_instruction` is idempotent and safe to run; review before applying to production
+For more on one rule, run `snowfort audit rules <RULE_ID>`.

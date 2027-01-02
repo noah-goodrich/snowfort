@@ -4,9 +4,21 @@ All notable changes to snowfort-audit are documented here.
 
 ---
 
-## [Unreleased]
+## [1.2.0] — 2027-01-01
 
 Rule count: **163** (down from 164 in v1.1.0).
+
+### Added
+
+- `snowfort --version` prints the installed version.
+- Cortex Code plugin: `cortex plugin install noah-goodrich/snowfort` adds two skills, `snowfort-audit` (run the scan and explain the grade) and `snowfort-remediation-plan` (write a fix plan and SQL script).
+
+### Changed
+
+- Requires `snowflake-connector-python` 3.16.0 or later, the first version that supports `--authenticator OAUTH_AUTHORIZATION_CODE` with no extra setup. That method signs in through the browser and works on accounts without single sign-on.
+- The planning skill, formerly `snowfort-audit-interactive`, writes fix SQL and never runs it.
+- SEC_008 (zombie roles) is off by default, because its query fails on some accounts and the cause is not known yet. Run it with `--rule SEC_008`. `snowfort audit rules` marks it as off.
+- The banner and status messages go to stderr, so `--manifest` output on stdout is clean JSON.
 
 ### Fixed
 
@@ -20,11 +32,12 @@ Rule count: **163** (down from 164 in v1.1.0).
 - COST_040: a table with no recorded reads is aged from its creation date instead of always counting as 90 days idle.
 - GOV_030, GOV_032: filter `POLICY_REFERENCES` on `POLICY_STATUS = 'ACTIVE'` instead of a non-existent `DELETED` column.
 - SEC_033: count private-link logins with `LOGIN_HISTORY.CLIENT_PRIVATE_LINK_ID IS NOT NULL` instead of a non-existent `CONNECTION_TYPE` column.
-- Key-pair sign-in: pass the key as `private_key_file`, the name the Snowflake connector reads. It was passed under a name the connector ignores, so every key-pair login failed. Requires `snowflake-connector-python` 3.6.0 or later.
+- Key-pair sign-in: pass the key as `private_key_file`, the name the Snowflake connector reads. It was passed under a name the connector ignores, so every key-pair login failed.
 - SEC_018: read programmatic access tokens from `ACCOUNT_USAGE.CREDENTIALS`. The rule queried a view that does not exist and passed silently.
 
 ### Removed
 
+- `snowarch-audit` skill, an outdated copy of `snowfort-audit`, and the `make sync-agent-docs` target that overwrote the audit skill.
 - COST_020 (Cortex AI SQL Adoption). It reported a finding whenever `CORTEX_AISQL_USAGE_HISTORY` could not be read, and Snowflake has slated that view for deprecation on 2027-01-15. After that date the rule could fire on every account.
 
 ---

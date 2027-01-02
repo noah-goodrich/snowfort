@@ -1,8 +1,15 @@
+from importlib.metadata import version
 from unittest.mock import MagicMock, patch
 
 from click.testing import CliRunner
 
 from snowfort_audit.interface.cli import main
+
+
+def test_version_option_prints_installed_version():
+    result = CliRunner().invoke(main, ["--version"])
+    assert result.exit_code == 0
+    assert version("snowfort-audit") in result.output
 
 
 def test_scan_offline_command():
