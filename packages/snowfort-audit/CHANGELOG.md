@@ -4,7 +4,7 @@ All notable changes to snowfort-audit are documented here.
 
 ---
 
-## [1.2.0] — 2026-12-31
+## [1.2.0] — 2027-01-01
 
 Rule count: **163** (down from 164 in v1.1.0).
 
@@ -17,6 +17,8 @@ Rule count: **163** (down from 164 in v1.1.0).
 
 - Requires `snowflake-connector-python` 3.16.0 or later, the first version that supports `--authenticator OAUTH_AUTHORIZATION_CODE` with no extra setup. That method signs in through the browser and works on accounts without single sign-on.
 - The planning skill, formerly `snowfort-audit-interactive`, writes fix SQL and never runs it.
+- SEC_008 (zombie roles) is off by default, because its query fails on some accounts and the cause is not known yet. Run it with `--rule SEC_008`. `snowfort audit rules` marks it as off.
+- The banner and status messages go to stderr, so `--manifest` output on stdout is clean JSON.
 
 ### Fixed
 

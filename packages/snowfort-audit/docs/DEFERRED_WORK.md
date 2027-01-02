@@ -38,6 +38,8 @@ The audit tool’s role is to **diagnose** (scan, report, export findings). Down
 
 ## 2. Cortex Code Skill that uses Snowfort
 
+**Done in 1.2.0:** shipped as the Cortex Code plugin. The notes below are the original plan.
+
 **Context:** The README roadmap (v0.2) mentions a “Cortex Code Skill” that would teach [Snowflake Cortex Code](https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code) to run `snowfort-audit scan --manifest` and generate fixes from `remediation_instruction`. Violations in the JSON already include `rule_id`, `resource_name`, `message`, `severity`, `pillar`, and `remediation_instruction`, which are suitable for an LLM or skill.
 
 **Deferred:** Create a Cortex Code skill (e.g. a `SKILL.md` or equivalent in `.cortex/skills/snowfort-audit/` or the appropriate location for your Cortex Code setup) that:
