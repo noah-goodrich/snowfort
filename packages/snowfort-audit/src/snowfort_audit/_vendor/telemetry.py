@@ -12,7 +12,7 @@ _LOG_LEVELS = {"DEBUG": 10, "INFO": 20, "WARNING": 30, "ERROR": 40}
 
 
 class RichTelemetry:
-    """Telemetry implementation using Rich for CLI output. info/debug respect log level."""
+    """Rich telemetry, written to stderr so stdout stays clean for JSON. info/debug respect log level."""
 
     def __init__(
         self,
@@ -21,7 +21,7 @@ class RichTelemetry:
         welcome_msg: str = "WAF Audit",
         log_level: str | None = None,
     ):
-        self._console = Console()
+        self._console = Console(stderr=True)
         self._project_name = project_name
         self._color = color
         self._welcome_msg = welcome_msg

@@ -342,6 +342,24 @@ def test_scan_offline_manifest():
     assert "SEC_001" in result.output
 
 
+def test_scan_offline_manifest_stdout_is_valid_json():
+    """`scan --manifest > scan.json` must hold only JSON: the splash banner goes to stderr."""
+    v = Violation("SEC_001", "Account", "msg", Severity.CRITICAL, pillar="Security")
+    mock_c = MagicMock()
+    mock_c.get.side_effect = lambda key: (
+        MagicMock(execute=MagicMock(return_value=[v])) if key == "OfflineScanUseCase" else MagicMock()
+    )
+    mock_c.get_rules.return_value = [Rule("SEC_001", "Admin Exposure", Severity.CRITICAL)]
+    try:
+        runner = CliRunner(mix_stderr=False)
+    except TypeError:  # click >= 8.2 always separates the streams
+        runner = CliRunner()
+    with runner.isolated_filesystem():
+        result = runner.invoke(main, ["audit", "scan", "--offline", "--path", ".", "--manifest", "--auto"], obj=mock_c)
+    parsed = json.loads(result.stdout)
+    assert "SEC_001" in json.dumps(parsed)
+
+
 def test_scan_offline_with_rule_filter():
     mock_c = MagicMock()
     mock_c.get.side_effect = lambda key: (
@@ -471,3 +489,17 @@ def test_show_severity_filter(tmp_path):
         obj=m,
     )
     assert "1" in result.output
+
+
+def test_rules_listing_shows_default_disabled_rule_as_off(tmp_path, monkeypatch):
+    from tests.unit.cli_env import CliEnv
+
+    env = CliEnv(tmp_path, monkeypatch)
+    listing = env.invoke("rules")
+    assert listing.exit_code == 0
+    assert "SEC_008" in listing.output
+    assert "(off by default)" in listing.output
+
+    detail = env.invoke("rules", "SEC_008")
+    assert detail.exit_code == 0
+    assert "off (enable with --rule SEC_008)" in detail.output.replace("\n", " ")

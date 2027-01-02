@@ -1,8 +1,17 @@
 # Snowfort-Audit Rule Catalog (WAF-Aligned)
 
-This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2026-04-10.
+The current registry holds **163 built-in rules** (last verified 2026-12-30).
 
-## Cost Optimization (COST) — 33 rules
+Current totals by pillar (2026-12-30): Cost 46, Security 49, Performance 19,
+Operations 16, Governance 16, Reliability 10, Cortex governance 7. Total: 163.
+
+Historical note: the per-pillar tables below were generated from `get_all_rules()` on
+2026-04-10 (116 rules at that time) and have not been regenerated since, so they omit
+newer rules and the Cortex governance pack. Each header gives the current count and the
+snapshot count. For the live list, run `snowfort audit rules`. The most authoritative
+source is always the registry in `src/snowfort_audit/infrastructure/rule_registry.py`.
+
+## Cost Optimization (COST) — 46 rules now (33 in the 2026-04-10 snapshot)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -55,7 +64,7 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 > **Note:** Cortex cost rules (COST_016–033) are unit-tested only — seeding real Cortex usage
 > incurs real credits. See `docs/SMOKE_TEST.md` for the full coverage tier breakdown.
 
-## Security (SEC) — 26 rules
+## Security (SEC) — 49 rules now (26 in the 2026-04-10 snapshot)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -87,7 +96,7 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 | SEC_022 | PrivateLink Enforcement | PrivateLink configured but public endpoint not restricted. | MEDIUM | Online |
 | SEC_023 | Snowpark Container Services Security | SPCS services without a documentation comment. | MEDIUM | Online |
 
-## Reliability (REL) — 10 rules
+## Reliability (REL) — 10 rules now (10 in the 2026-04-10 snapshot)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -102,7 +111,7 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 | REL_009 | Dynamic Table Refresh Lag | Actual refresh lag >1.5x target lag. | MEDIUM | Online |
 | REL_010 | Dynamic Table Failure Detection | Dynamic Tables in FAILED state in last 24 hours. | HIGH | Online |
 
-## Performance (PERF) — 15 rules
+## Performance (PERF) — 19 rules now (15 in the 2026-04-10 snapshot)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -122,7 +131,7 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 | PERF_013 | Query Latency SLO | P99 latency exceeds threshold. | MEDIUM | Online |
 | SQL_001 | No SELECT * | SELECT * in views/SQL files. | MEDIUM | Offline/Online |
 
-## Operations (OPS) — 14 rules
+## Operations (OPS) — 16 rules now (14 in the 2026-04-10 snapshot)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -141,7 +150,7 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 | OPS_013 | Developer Sandbox Sprawl | Dropped databases with Time Travel retention >7 days. | LOW | Online |
 | OPS_014 | Permifrost Drift | Actual grants diverge from Permifrost YAML spec (opt-in via `--permifrost-spec`). | MEDIUM | Online |
 
-## Governance (GOV) — 9 rules
+## Governance (GOV) — 16 rules now (9 in the 2026-04-10 snapshot)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|
@@ -155,7 +164,7 @@ This catalog lists all 116 built-in rules. Generated from `get_all_rules()` on 2
 | GOV_008 | Cross-Region Inference | CORTEX_ENABLED_CROSS_REGION enabled with data-residency-tagged objects present. | HIGH | Online |
 | GOV_009 | Iceberg Table Governance | Iceberg tables missing catalog integration or retention policy. | MEDIUM | Online |
 
-## Static Analysis (STAT) — 7 rules
+## Static Analysis (STAT) — 7 rules in the 2026-04-10 snapshot (not a current pillar)
 
 | Rule ID | Name | Description | Severity | Mode |
 |---------|------|-------------|----------|------|

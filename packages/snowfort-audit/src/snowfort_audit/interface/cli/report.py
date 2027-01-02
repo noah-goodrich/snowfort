@@ -391,7 +391,7 @@ def report_findings_guided(
         console.print(f"[bold red]Warning: {errored_count} rule(s) errored — results may be incomplete.[/bold red]")
     if not violations:
         console.print("[green]Perfect Score: No WAF violations detected.[/green]")
-        console.print("[dim]Run snowfort audit rules to see all 116 checks.[/dim]")
+        console.print("[dim]Run snowfort audit rules to see all checks.[/dim]")
         return
     violations_by_rule: dict[str, list] = {}
     for v in violations:
